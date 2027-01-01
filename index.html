@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>長距離走ログ（ペース走）- 中学校保健体育</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        .thin-scrollbar::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        @media print {
+            body { background-color: #ffffff !important; }
+            .no-print { display: none !important; }
+            #output-view {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col items-center justify-start lg:justify-center bg-slate-200/80 p-1 sm:p-2">
+
+    <!-- トースト通知（alert()代替） -->
+    <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+    <!-- 精度ランク判定基準モーダル（走る前の目標確認用） -->
+    <div id="rank-criteria-modal" onclick="closeRankCriteriaModal(event)" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in">
+            <!-- モーダルヘッダー -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🏆</span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black tracking-tight">AIペース診断・精度ランク判定基準</h3>
+                        <p class="text-[11px] font-bold text-emerald-100">設定した目標ペースにどれだけ正確に合わせられるかに挑戦しよう！</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRankCriteriaModal()" aria-label="閉じる" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- ランク一覧 -->
+            <div class="p-3.5 sm:p-4 space-y-2.5 text-xs">
+                <!-- ランク S -->
+                <div class="bg-amber-50/90 border-2 border-amber-400 rounded-xl p-2.5 flex items-start gap-2.5">
+                    <span class="bg-amber-400 text-amber-950 font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow-2xs">ランク S</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-black text-amber-950 text-xs sm:text-sm">🏆 イーブンペース達人型</div>
+                        <div class="font-extrabold text-orange-800 mt-0.5">条件：1周あたりの平均誤差 ±1.2秒以内 ＆ ラップ変動幅 3.0秒以内</div>
+                        <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">最初から最後まで設定タイムにピタリと寄り添う、体内時計ばっちりの最高ランク！</p>
+                    </div>
+                </div>
+
+                <!-- ランク A -->
+                <div class="bg-emerald-50/90 border border-emerald-300 rounded-xl p-2.5 flex items-start gap-2.5">
+                    <span class="bg-emerald-600 text-white font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow-2xs">ランク A</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-black text-emerald-950 text-xs sm:text-sm">✨ 安定リズムキープ型 ／ 🔥 後半ビルドアップ型</div>
+                        <div class="font-extrabold text-emerald-800 mt-0.5">条件：1周あたりの平均誤差 ±2.2秒以内（後半修正型は ±2.5秒以内）</div>
+                        <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">大きな崩れがなく安定したリズムで完走、または後半にペースを上げて修正できたナイスラン！</p>
+                    </div>
+                </div>
+
+                <!-- ランク B -->
+                <div class="bg-sky-50/90 border border-sky-300 rounded-xl p-2.5 flex items-start gap-2.5">
+                    <span class="bg-sky-600 text-white font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow-2xs">ランク B</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-black text-sky-950 text-xs sm:text-sm">📈 ペース調整チャレンジ型 ／ 🚀 前半オーバー型</div>
+                        <div class="font-extrabold text-sky-800 mt-0.5">条件：1周あたりの平均誤差 ±3.5秒以内</div>
+                        <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">周回ごとの波をペアの声かけで修正しながら、設定ペースの感覚を掴み始めている段階！</p>
+                    </div>
+                </div>
+
+                <!-- ランク C -->
+                <div class="bg-slate-50 border border-slate-300 rounded-xl p-2.5 flex items-start gap-2.5">
+                    <span class="bg-slate-600 text-white font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow-2xs">ランク C</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-black text-slate-800 text-xs sm:text-sm">🌱 ペース感覚トレーニング型</div>
+                        <div class="font-extrabold text-slate-600 mt-0.5">条件：1周あたりの平均誤差 3.5秒超</div>
+                        <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">まずは完走クリア！次はペアのカウントダウンを頼りに最初の2周をぴったり合わせてみよう。</p>
+                    </div>
+                </div>
+
+                <!-- ワンポイント -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-[11px] font-bold text-emerald-950 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span>※ 各周回の誤差が「±1.5秒以内」に入るとグラフの合格グリーンゾーン達成になります！</span>
+                </div>
+            </div>
+
+            <!-- モーダルフッター -->
+            <div class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 flex justify-end">
+                <button type="button" onclick="closeRankCriteriaModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold px-5 py-2 rounded-xl transition cursor-pointer">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         画面1：入力画面（iPad mini〜11・13インチ横画面に最適化した高密度・4:3基準レイアウト）
+    ====================================================================== -->
+    <main id="input-view" class="w-full max-w-[1140px] mx-auto px-3 sm:px-4 py-2.5 bg-slate-50 rounded-2xl border border-slate-300 shadow-xl flex flex-col gap-2">
+
+        <!-- 1. トップヘッダー -->
+        <header class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-1.5 shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <i data-lucide="gauge" class="w-5 h-5"></i>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-base sm:text-lg lg:text-xl font-black text-slate-800 tracking-tight">
+                        🏃‍♂️ 長距離走ログ（ペース走）
+                    </h1>
+                    <span id="header-track-badge" class="inline-block bg-emerald-100 text-emerald-950 border border-emerald-300 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                        中学校 保健体育｜校庭トラック 1周150m
+                    </span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openRankCriteriaModal()" class="text-xs font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
+                    <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>精度ランク基準</span>
+                </button>
+                <button type="button" onclick="fillDemoData()" class="text-xs font-bold bg-lime-50 hover:bg-lime-100 text-lime-950 border border-lime-400 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-lime-600"></i>
+                    <span>デモデータ入力</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. 上段グリッド：基本情報 ＆ STEP 0（目標距離・周回数 ＆ 目標ペース設定） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+            <!-- 左側：種目バナー（1周距離選択プルダウン付） ＋ 氏名・ペア入力（5列） -->
+            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-600 via-emerald-500 to-lime-600 text-white px-3 py-1.5 rounded-lg shadow-xs border-b-2 border-lime-300">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-sm sm:text-base">🎯</span>
+                        <span class="text-xs sm:text-sm font-black tracking-wide">ペース走</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[10px] sm:text-xs font-extrabold text-lime-100">1周:</span>
+                        <select id="track-distance-select" onchange="onTrackDistanceSelectChange()" aria-label="トラック1周の距離を選択"
+                            class="text-[11px] sm:text-xs font-black bg-lime-200 hover:bg-lime-100 text-emerald-950 px-2 py-0.5 rounded-md shadow-2xs border border-lime-300 focus:outline-none focus:ring-2 focus:ring-white cursor-pointer">
+                            <option value="100">100m</option>
+                            <option value="120">120m</option>
+                            <option value="150" selected>150m</option>
+                            <option value="200">200m</option>
+                            <option value="custom">手入力</option>
+                        </select>
+                        <div id="custom-track-distance-wrap" class="hidden items-center gap-0.5 bg-white text-emerald-950 px-1.5 py-0.5 rounded-md border border-lime-300">
+                            <input type="number" inputmode="numeric" id="custom-track-distance-input" min="50" max="1000" value="150" oninput="onCustomTrackDistanceInput()"
+                                class="w-11 text-center text-xs font-black bg-transparent focus:outline-none">
+                            <span class="text-[10px] font-extrabold">m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- クラス・氏名・ペア名 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">組・番号</label>
+                        <input type="text" id="student-class" placeholder="1年B組 14番" class="w-full py-1.5 px-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">走者（自分）</label>
+                        <input type="text" id="student-name" placeholder="鈴木 太郎" class="w-full py-1.5 px-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-emerald-700 mb-0.5">ペア（記録者）</label>
+                        <input type="text" id="pair-name" placeholder="佐藤 健太" class="w-full py-1.5 px-2.5 text-xs sm:text-sm font-bold bg-emerald-50/40 border border-emerald-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右側：STEP 0 ペース走の目標設定（7列） -->
+            <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md tracking-wider">STEP 0</span>
+                        <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">目標設定（基準選択 ＆ 目標ペース）</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-emerald-50/60 border border-emerald-200/80 rounded-lg p-1.5">
+                    <!-- 基準切替（周回数 / 距離m / 時間分）＋ 数値入力 ＆ 自動換算表示 -->
+                    <div class="sm:col-span-6 flex items-center justify-between bg-white border border-emerald-200 rounded-lg px-2.5 py-1 gap-2">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <select id="target-basis-select" onchange="onTargetBasisChange()" aria-label="目標の基準を選択"
+                                class="text-[11px] font-black bg-emerald-100 hover:bg-emerald-200/80 text-emerald-950 px-1.5 py-1 rounded-md border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shrink-0">
+                                <option value="laps" selected>🏁 周回数</option>
+                                <option value="distance">📏 距離(m)</option>
+                                <option value="time">⏳ 時間(分)</option>
+                            </select>
+                            <input type="number" inputmode="decimal" id="target-basis-value" min="1" max="10000" step="1" value="7" oninput="onTargetConfigChange()"
+                                class="w-16 py-1 text-center text-base font-black text-emerald-950 bg-emerald-50/50 border border-emerald-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0">
+                            <span id="target-basis-unit" class="text-xs font-bold text-slate-600 shrink-0">周</span>
+                        </div>
+                        <div class="text-right pl-2 border-l border-emerald-200 min-w-0">
+                            <div id="calc-sub-label" class="text-[9px] font-bold text-slate-400">総距離</div>
+                            <div id="calc-sub-value" class="text-xs sm:text-sm font-black text-emerald-800 whitespace-nowrap">1,050m</div>
+                        </div>
+                    </div>
+
+                    <!-- 1周あたりの目標ペース（秒） -->
+                    <div class="sm:col-span-3 flex items-center justify-between bg-white border border-emerald-200 rounded-lg px-2 py-1 gap-1">
+                        <span class="text-[11px] font-extrabold text-slate-700 whitespace-nowrap">目標:</span>
+                        <div class="flex items-center gap-0.5">
+                            <input type="number" inputmode="decimal" id="target-pace-sec" min="15" max="180" step="0.1" value="40.0" oninput="onTargetConfigChange()" class="w-14 py-1 text-center text-sm sm:text-base font-black text-emerald-800 bg-lime-50/70 border border-lime-400 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="text-[10px] font-bold text-slate-600 whitespace-nowrap">秒/周</span>
+                        </div>
+                    </div>
+
+                    <!-- 目標フィニッシュタイム（双方向編集可能・分:秒表示） / 時間設定時は目標周回表示 -->
+                    <div class="sm:col-span-3 flex flex-col justify-center items-center bg-lime-100/90 border border-lime-400 rounded-lg px-2 py-1 shadow-2xs">
+                        <label id="calc-goal-box-label" for="target-finish-input" class="text-[9px] font-extrabold text-emerald-950 tracking-wide whitespace-nowrap">目標フィニッシュ ✎</label>
+                        <input type="text" id="target-finish-input" value="04:40" placeholder="04:40" oninput="onTargetFinishInput()" onblur="formatTargetFinishInputOnBlur()" aria-label="目標フィニッシュタイム"
+                            class="w-full font-mono text-sm sm:text-base font-black text-emerald-950 bg-white hover:bg-lime-50/50 border-2 border-lime-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-300 rounded-md text-center tabular-nums leading-tight py-0.5 focus:outline-none shadow-2xs">
+                        <span id="calc-target-finish-readonly" class="hidden font-mono text-sm sm:text-base font-black text-emerald-950 tabular-nums leading-tight py-0.5 whitespace-nowrap">7周＋75m</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 3. 中段：STEP 1 ストップウォッチ計測 ＆ 目標ペース誤差リアルタイム表示 -->
+        <section class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md tracking-wider">STEP 1</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">周回ラップ計測 ＆ 目標ペース誤差チェック</h2>
+                    <!-- モード切替タブ -->
+                    <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 ml-1">
+                        <button type="button" id="tab-stopwatch" onclick="switchMode('stopwatch')" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition bg-emerald-600 text-white shadow-2xs flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                            <span>ストップウォッチ計測</span>
+                        </button>
+                        <button type="button" id="tab-manual" onclick="switchMode('manual')" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+                            <span>手入力・ラップ修正</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- リアルタイム集計バッジ（進行周回・直前ラップ誤差・累計誤差） -->
+                <div class="flex flex-wrap items-center gap-2 bg-slate-900 text-white px-3 py-1 rounded-lg text-xs">
+                    <div class="flex items-center gap-1">
+                        <span class="text-slate-400 text-[11px]">進行：</span>
+                        <span id="live-lap-progress" class="font-black text-amber-300">0 / 7周</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div class="flex items-center gap-1">
+                        <span class="text-slate-400 text-[11px]">直前誤差：</span>
+                        <span id="live-last-diff" class="font-black text-slate-300">--.-秒</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div class="flex items-center gap-1">
+                        <span class="text-slate-400 text-[11px]">累計誤差：</span>
+                        <span id="live-cum-diff" class="font-black text-emerald-300 text-sm">±0.0秒</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- モードA：ストップウォッチ計測パネル -->
+            <div id="stopwatch-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+                <!-- 左側（6列）：大型タイマー ＆ 巨大な「1周通過ラップ記録」ボタン -->
+                <div class="lg:col-span-6 bg-slate-900 text-white rounded-xl p-2.5 flex flex-col justify-between gap-2 shadow-inner">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10px] font-bold text-slate-400">現在の状況（目標ペース走）</div>
+                            <div id="sw-lap-indicator" class="text-sm sm:text-base font-black text-amber-300 tracking-tight leading-tight truncate">
+                                スタート待機中（全7周・1,050m）
+                            </div>
+                            <div id="sw-sub-hint" class="text-[11px] font-medium text-slate-300 mt-0.5 truncate">
+                                1周目 目標通過目安：00:40.0（40.0秒/周）
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                            <!-- 次の通過目安までのリアルタイムカウントダウン（声かけ用メイン指標） -->
+                            <div id="sw-countdown-box" class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1 text-right transition-colors">
+                                <div id="sw-countdown-label" class="text-[10px] font-extrabold text-amber-300 leading-none">1周通過目安まで</div>
+                                <div id="sw-countdown-display" class="font-mono text-xl sm:text-2xl font-black tracking-tight text-amber-300 tabular-nums leading-none mt-1">
+                                    あと 40.0秒
+                                </div>
+                            </div>
+                            <!-- 全体の経過タイム -->
+                            <div class="text-right">
+                                <div id="sw-timer-label" class="text-[10px] font-bold text-slate-400">経過（目安 04:40.0）</div>
+                                <div id="sw-timer-display" class="font-mono text-xl sm:text-2xl font-black tracking-tight text-white tabular-nums leading-none mt-1">
+                                    00:00.0
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- メイン巨大アクションボタン -->
+                    <button type="button" id="sw-main-btn" onclick="handleStopwatchMainAction()" class="w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-amber-400 hover:bg-amber-300 text-slate-950 border-b-4 border-orange-700 cursor-pointer">
+                        <span id="sw-main-btn-title" class="whitespace-nowrap">▶ スタート（ペース走開始）</span>
+                        <span id="sw-main-btn-sub" class="text-[11px] font-bold opacity-85 truncate max-w-full">合図と同時にタップ！走者の通過ごとに記録します</span>
+                    </button>
+
+                    <!-- サブ操作ボタン（1周戻す・手入力修正・リセット） -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="sw-undo-btn" onclick="undoLastStopwatchLap()" disabled class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                                <span>1周戻す</span>
+                            </button>
+                            <button type="button" id="sw-stop-pause-btn" onclick="togglePauseStopwatch()" disabled class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-200 text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                                <span id="sw-pause-label">一時停止</span>
+                            </button>
+                            <button type="button" id="sw-finish-early-btn" onclick="finishStopwatchEarly()" disabled class="px-2.5 py-1 rounded-lg bg-rose-900/90 hover:bg-rose-800 disabled:opacity-35 text-rose-100 text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                <span>計測終了</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="switchMode('manual')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>手入力修正</span>
+                            </button>
+                            <button type="button" id="sw-reset-btn" onclick="resetStopwatch()" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 text-rose-200 text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span id="sw-reset-label">リセット</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側（6列）：各周の目標誤差一覧 ＋ 声かけリアルタイムコーチングバナー -->
+                <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2">
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="sw-lap-list-title" class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                                <i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>周回ラップ ＆ 目標ペース誤差（目標 40.0秒/周）</span>
+                            </span>
+                            <span id="sw-progress-badge" class="text-[10px] font-extrabold bg-emerald-100 text-emerald-950 border border-emerald-300 px-2 py-0.5 rounded-full">
+                                完了 0 / 7周
+                            </span>
+                        </div>
+                        <div id="sw-live-lap-list" class="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[11px] h-[88px] overflow-y-auto thin-scrollbar pr-0.5 content-start">
+                            <!-- JSで各周の記録状況と誤差をリアルタイム描画 -->
+                        </div>
+                    </div>
+
+                    <!-- ペア記録者向け「リアルタイム誤差・声かけガイド」ボックス（横幅100%・重複なし大型レイアウト） -->
+                    <div id="pace-callout-box" class="bg-emerald-50 border-2 border-emerald-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[68px]">
+                        <div class="text-[11px] sm:text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                            <i data-lucide="megaphone" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                            <span id="callout-headline" class="truncate">ペア声かけナビ：1周通過ごとに「実測タイム」と「声かけセリフ」を表示</span>
+                        </div>
+                        <div id="callout-subtext" class="text-xs sm:text-sm font-black text-slate-900 leading-snug line-clamp-2">
+                            区間ラップと通過タイムの両方から、走者への具体的な声かけを提案します！
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- モードB：手入力・ラップ修正パネル -->
+            <div id="manual-panel" class="hidden space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                    <span id="manual-panel-hint" class="text-slate-600 font-medium">※設定した目標周回数（7周）分の各周「通過タイム（累計）」を入力・修正してください（例：40.2、1:20.5）</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="manual-add-lap-btn" onclick="addManualLapRow()" class="hidden px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>1周追加</span>
+                        </button>
+                        <button type="button" onclick="fillTargetSplitGuide()" class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-md font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            <span>目標通りに入力</span>
+                        </button>
+                        <button type="button" onclick="switchMode('stopwatch')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-md font-bold text-xs cursor-pointer">
+                            計測画面へ戻る
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 動的に目標周回数分を生成する周回入力グリッド -->
+                <div id="lap-inputs-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 max-h-[168px] overflow-y-auto thin-scrollbar pr-1">
+                    <!-- JSで生成 -->
+                </div>
+
+                <p id="lap-warning-msg" class="hidden text-xs font-bold text-rose-600 flex items-center gap-1">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                    <span>通過タイムが前の周より早くなっています。タイムを確認してください。</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 4. 下段グリッド：STEP 2（心拍数＆意識したこと） ＆ STEP 3（振り返りコメント＆出力） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+
+            <!-- 左側：STEP 2 心拍数 ＆ 意識したこと（5列） -->
+            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-md tracking-wider">STEP 2</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">心拍数 ＆ 意識したこと</h2>
+                    <span class="text-[10px] text-slate-400 font-medium">（任意）</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-rose-50/60 border border-rose-200/80 rounded-lg p-2">
+                    <div class="sm:col-span-7">
+                        <label class="block text-[10px] font-extrabold text-rose-800 mb-0.5 flex items-center gap-1">
+                            <i data-lucide="heart-pulse" class="w-3 h-3 text-rose-500"></i>
+                            <span>直後心拍数（1分間換算）</span>
+                        </label>
+                        <div class="flex items-center gap-1 bg-white border border-rose-200 rounded-md px-2 py-1">
+                            <input type="number" inputmode="numeric" id="heart-rate" min="60" max="240" placeholder="168" class="w-full py-0.5 text-sm font-black text-slate-800 focus:outline-none">
+                            <span class="text-[10px] font-bold text-slate-500 whitespace-nowrap">回/分</span>
+                        </div>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">15秒計測×4計算</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" inputmode="numeric" id="hr-15sec" min="15" max="65" placeholder="42" oninput="calcHeartRate()" class="w-full py-1 text-center text-sm font-bold bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            <span class="text-[10px] font-bold text-slate-500 shrink-0">×4</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 意識したこと（チップ選択・均等6項目3列×2段グリッド） -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="一定ペース維持" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">一定ペース維持</span>
+                    </label>
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="フォーム維持" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">フォーム維持</span>
+                    </label>
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="呼吸のリズム" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">呼吸のリズム</span>
+                    </label>
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="序盤の入り方" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">序盤の入り方</span>
+                    </label>
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="中盤の粘り" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">中盤の粘り</span>
+                    </label>
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" name="focus" value="ペアの声かけ活用" class="peer sr-only">
+                        <span class="block text-center px-1.5 py-1.5 rounded-md text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">ペアの声かけ活用</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- 右側：STEP 3 振り返りコメント（走者 ＆ ペア記録者）＋ 出力ボタン（7列） -->
+            <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="bg-lime-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md tracking-wider">STEP 3</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">振り返りコメント（走者 ＆ ペア記録者）</h2>
+                    <span class="text-[10px] text-slate-400 font-medium">（任意）</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-emerald-800 mb-0.5 flex items-center gap-1">
+                            <i data-lucide="user" class="w-3 h-3 text-emerald-600"></i>
+                            <span>走者（自分）の振り返り</span>
+                        </label>
+                        <textarea id="runner-comment" rows="3" placeholder="例：1周40.0秒のリズムを体で覚えながら走れた。3周目に少し速くなったけれど、ペアの声を聞いて落ち着いて修正できた！" class="w-full p-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white resize-none leading-snug h-[68px]"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-teal-800 mb-0.5 flex items-center gap-1">
+                            <i data-lucide="users" class="w-3 h-3 text-teal-600"></i>
+                            <span>ペア（記録者）からのコメント</span>
+                        </label>
+                        <textarea id="pair-comment" rows="3" placeholder="例：全7周のうち6周が目標±0.5秒以内で驚いた！腕振りのテンポが最後まで全く乱れていなかった！" class="w-full p-2 text-xs font-medium bg-emerald-50/40 border border-emerald-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white resize-none leading-snug h-[68px]"></textarea>
+                    </div>
+                </div>
+
+                <button type="button" onclick="generatePerformanceSheet()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-sm sm:text-base py-2.5 px-6 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>パフォーマンスシートを作成する</span>
+                </button>
+            </section>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         画面2：パフォーマンスシート画面（グラフの高さを維持しつつ1画面に最適化した微調整版）
+    ====================================================================== -->
+    <section id="output-view" class="hidden w-full max-w-[1140px] mx-auto px-3 sm:px-4 py-2.5 bg-slate-50 rounded-2xl border border-slate-300 shadow-xl flex flex-col gap-2.5">
+
+        <!-- 1. シート上部ヘッダー（日付と名前を近くに並べて完全1行化） -->
+        <header class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-xs shrink-0">
+            <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                </div>
+                <h1 class="text-sm sm:text-base lg:text-lg font-black text-slate-800 tracking-tight whitespace-nowrap shrink-0">
+                    📊 ペース走 パフォーマンスシート
+                </h1>
+                <span id="sheet-track-badge" class="inline-block bg-emerald-100 text-emerald-950 border border-emerald-300 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    1周150m｜目標 7周（1,050m）
+                </span>
+                <span id="sheet-record-date" class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold bg-teal-50 text-teal-900 border border-teal-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    <i data-lucide="camera" class="w-3 h-3 text-teal-600"></i>
+                    <span>📸 スクショ提出</span>
+                </span>
+                <span id="sheet-student-meta" class="text-[10px] sm:text-[11px] font-extrabold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 truncate">
+                    1年B組 14番｜走者：鈴木 太郎（ペア：佐藤 健太）
+                </span>
+            </div>
+            <div class="flex items-center shrink-0 no-print">
+                <button type="button" onclick="backToInput()" class="text-[11px] font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>戻る</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. サマリーカード4枚 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+            <!-- カード1：合計タイム ＆ 目標タイム差 -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span id="res-card1-title" class="text-[10px] sm:text-xs font-extrabold text-slate-500">① 合計フィニッシュタイム</span>
+                    <span class="text-sm">⏱️</span>
+                </div>
+                <div class="flex items-baseline gap-2 my-0.5">
+                    <span id="res-total-time" class="font-mono text-xl sm:text-2xl font-black text-slate-900 tabular-nums leading-none">04:41.2</span>
+                    <span id="res-total-diff-badge" class="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">+1.2秒</span>
+                </div>
+                <div id="res-target-time-sub" class="text-[11px] font-bold text-slate-500 truncate">
+                    目標タイム：04:40.0（1,050m）
+                </div>
+            </div>
+
+            <!-- カード2：ペース達成度・安定度スコア -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-xs font-extrabold text-teal-700">② ペース正確度・安定スコア</span>
+                    <span class="text-sm">🎯</span>
+                </div>
+                <div class="flex items-baseline gap-2 my-0.5">
+                    <span id="res-accuracy-score" class="text-xl sm:text-2xl font-black text-teal-700 leading-none">94<span class="text-xs font-extrabold ml-0.5">点</span></span>
+                    <span id="res-avg-abs-err" class="text-[11px] font-extrabold text-slate-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded">平均誤差 ±0.4秒</span>
+                </div>
+                <div id="res-within-zone-sub" class="text-[11px] font-bold text-slate-500 truncate">
+                    目標±1.5秒以内：7 / 7周達成！
+                </div>
+            </div>
+
+            <!-- カード3：平均ラップ ＆ 目標ラップ差 -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-xs font-extrabold text-emerald-700">③ 平均ラップ（1周あたり）</span>
+                    <span class="text-sm">🔄</span>
+                </div>
+                <div class="flex items-baseline gap-2 my-0.5">
+                    <span id="res-avg-lap" class="font-mono text-xl sm:text-2xl font-black text-emerald-600 tabular-nums leading-none">40.2<span class="text-xs font-bold text-slate-600 ml-0.5">秒</span></span>
+                    <span id="res-avg-lap-diff" class="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">目標比 +0.2秒</span>
+                </div>
+                <div id="res-target-lap-sub" class="text-[11px] font-bold text-slate-500 truncate">
+                    設定目標ペース：40.0秒/周
+                </div>
+            </div>
+
+            <!-- カード4：運動強度（心拍数）・変動幅・意識したこと -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] sm:text-xs font-extrabold text-rose-700">④ 運動強度 ＆ ラップ変動幅</span>
+                    <span class="text-sm">💓</span>
+                </div>
+                <div class="flex items-baseline gap-2 my-0.5">
+                    <span id="res-hr-val" class="text-xl sm:text-2xl font-black text-rose-600 leading-none">168<span class="text-xs font-bold text-slate-500 ml-0.5">bpm</span></span>
+                    <span class="text-slate-300">|</span>
+                    <span id="res-lap-range" class="text-xs sm:text-sm font-extrabold text-slate-700">変動幅 1.1秒</span>
+                </div>
+                <div id="res-focus-chips" class="text-[11px] font-bold text-slate-600 truncate">
+                    意識：一定ペース維持・呼吸のリズム
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 中段：ラップ推移グラフ（高さ290px拡大） ＋ 周回データ表 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-0">
+            <!-- 左側（7列）：目標ペース基準線付きラップ推移グラフ -->
+            <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between min-h-0">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-1 shrink-0">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="line-chart" class="w-4 h-4 text-emerald-600"></i>
+                        <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">周回ラップ推移 ＆ 目標ペース一致度グラフ</h2>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] sm:text-[11px] font-bold">
+                        <span class="inline-flex items-center gap-1 text-teal-700">
+                            <span class="w-3 h-0.5 border-t-2 border-dashed border-teal-600 inline-block"></span>目標ペース
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-emerald-700">
+                            <span class="w-2.5 h-2.5 bg-emerald-100 border border-emerald-300 rounded-2xs inline-block"></span>±1.5秒圏内
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-emerald-600">
+                            <span class="w-2 h-2 rounded-full bg-emerald-600 inline-block"></span>実測ラップ
+                        </span>
+                    </div>
+                </div>
+                <div id="chart-container" class="w-full h-[290px] relative">
+                    <canvas id="pace-chart"></canvas>
+                </div>
+            </section>
+
+            <!-- 右側（5列）：周回別ラップ ＆ 目標誤差テーブル -->
+            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between min-h-0">
+                <div class="flex items-center justify-between mb-1 shrink-0">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="table-2" class="w-4 h-4 text-teal-600"></i>
+                        <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">周回ごとのラップ・目標誤差一覧</h2>
+                    </div>
+                    <span id="table-summary-tag" class="text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">全7周</span>
+                </div>
+                <div class="overflow-y-auto thin-scrollbar h-[290px] border border-slate-200 rounded-lg">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-100 text-slate-600 font-extrabold sticky top-0">
+                            <tr>
+                                <th class="py-1.5 px-2.5 border-b border-slate-200">周回</th>
+                                <th class="py-1.5 px-2.5 border-b border-slate-200">通過タイム</th>
+                                <th class="py-1.5 px-2.5 border-b border-slate-200">区間ラップ</th>
+                                <th class="py-1.5 px-2.5 border-b border-slate-200 text-right">目標比誤差</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet-lap-table-body" class="divide-y divide-slate-100 font-bold">
+                            <!-- JSで描画 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- 4. 下段：ペース走診断＆自動コーチング（左6列） ＆ 走者・ペア振り返りコメント（右6列） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch shrink-0">
+            <!-- 左側（6列）：ペース走タイプ診断 ＆ 次回へのアドバイス -->
+            <section class="lg:col-span-6 bg-gradient-to-br from-emerald-50 via-lime-50/70 to-white border border-emerald-200 rounded-xl px-3 py-2.5 shadow-xs flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded">AI ペース診断</span>
+                        <h3 id="diag-type-title" class="text-xs sm:text-sm font-black text-emerald-950">🏆 イーブンペース達人型</h3>
+                    </div>
+                    <span id="diag-badge" class="text-[10px] font-extrabold bg-white text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full">
+                        精度ランク S
+                    </span>
+                </div>
+                <p id="diag-body-text" class="text-xs font-medium text-slate-700 leading-snug">
+                    スタートからフィニッシュまで設定ペースにピタリと寄り添う理想的なペース配分です！自分の体内時計と呼吸のリズムが完全に一致しています。
+                </p>
+                <div class="bg-white/90 border border-lime-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-950 flex items-start gap-1.5">
+                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-lime-600 shrink-0 mt-0.5"></i>
+                    <span id="diag-next-advice">次の授業では、目標ペースを1周あたり1.0〜1.5秒速く設定して、同じ安定感で走り切るチャレンジをしてみよう！</span>
+                </div>
+            </section>
+
+            <!-- 右側（6列）：走者 ＆ ペアの振り返りコメント表示 -->
+            <section class="lg:col-span-6 bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex flex-col justify-between">
+                    <div class="text-[10px] font-extrabold text-emerald-800 flex items-center gap-1 mb-0.5">
+                        <i data-lucide="user" class="w-3 h-3 text-emerald-600"></i>
+                        <span>走者（自分）の振り返り</span>
+                    </div>
+                    <p id="sheet-runner-comment" class="text-xs font-medium text-slate-700 leading-snug overflow-y-auto thin-scrollbar h-[74px]">
+                        （コメント未入力）
+                    </p>
+                </div>
+                <div class="bg-emerald-50/50 border border-emerald-200 rounded-lg px-2.5 py-2 flex flex-col justify-between">
+                    <div class="text-[10px] font-extrabold text-teal-800 flex items-center gap-1 mb-0.5">
+                        <i data-lucide="users" class="w-3 h-3 text-teal-600"></i>
+                        <span>ペア（記録者）からのコメント</span>
+                    </div>
+                    <p id="sheet-pair-comment" class="text-xs font-medium text-slate-700 leading-snug overflow-y-auto thin-scrollbar h-[74px]">
+                        （コメント未入力）
+                    </p>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <script>
+        // =====================================================================
+        // アプリ状態管理（State）
+        // =====================================================================
+        const appState = {
+            trackDistance: 150,          // 1周の距離（m）
+            targetBasis: 'laps',         // 'laps' | 'distance' | 'time'
+            targetBasisValue: 7,         // 選択基準の入力値（周 / m / 分）
+            targetLaps: 7,               // 計測・表示対象の総区間数（端数区間があれば+1）
+            exactTargetLaps: 7,          // 距離・時間設定時の正確な換算周回数（小数含む）
+            segments: [],                // 各区間の定義配列 [{ index, label, distance, targetDuration, targetSplit, isPartial }]
+            targetPaceSec: 40.0,         // 1周あたりの目標ペース（秒）
+            splits: [],                  // 各区間の累計通過タイム（秒）の配列
+            mode: 'stopwatch',           // 'stopwatch' | 'manual'
+            swStatus: 'idle',            // 'idle' | 'running' | 'paused' | 'finished'
+            swStartTime: 0,              // performance.now() 基準の開始時刻
+            swAccumulatedMs: 0,          // 一時停止までの累積経過ミリ秒
+            swTimerId: null,             // requestAnimationFrame ID
+            hrStatus: 'idle',            // 'idle' | 'running' | 'done'（15秒心拍タイマー状態）
+            hrStartTime: 0,              // 15秒心拍タイマー開始時刻
+            hrTimerId: null,             // 15秒心拍タイマー requestAnimationFrame ID
+            lastAnalysisData: null       // リサイズ再描画用の最新シートデータ
+        };
+
+        // 15秒心拍計測・タイムアップ用のシンプルな合図音（外部音声URL不使用）
+        function playHrBeep(freq = 880, duration = 0.14) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {
+                // 音声再生不可環境では無視
+            }
+        }
+
+        // =====================================================================
+        // ユーティリティ関数（時間フォーマット・パース・トースト通知）
+        // =====================================================================
+        function openRankCriteriaModal() {
+            const modal = document.getElementById('rank-criteria-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function closeRankCriteriaModal() {
+            const modal = document.getElementById('rank-criteria-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function formatTimeMMSS(totalSec) {
+            if (!isFinite(totalSec) || totalSec < 0) return '00:00.0';
+            const roundedTenth = Math.round(totalSec * 10) / 10;
+            const mins = Math.floor(roundedTenth / 60);
+            const secs = (roundedTenth % 60).toFixed(1).padStart(4, '0');
+            return `${String(mins).padStart(2, '0')}:${secs}`;
+        }
+
+        function formatTimeMMSSInt(totalSec) {
+            if (!isFinite(totalSec) || totalSec < 0) return '00:00';
+            const roundedSec = Math.round(totalSec);
+            const mins = Math.floor(roundedSec / 60);
+            const secs = String(roundedSec % 60).padStart(2, '0');
+            return `${String(mins).padStart(2, '0')}:${secs}`;
+        }
+
+        function formatSignedSec(diffSec) {
+            const rounded = Math.round(diffSec * 10) / 10;
+            if (Math.abs(rounded) < 0.05) return '±0.0秒';
+            return rounded > 0 ? `+${rounded.toFixed(1)}秒` : `${rounded.toFixed(1)}秒`;
+        }
+
+        function parseTimeInput(str) {
+            if (str === null || str === undefined) return NaN;
+            const cleaned = String(str).trim().replace(/：/g, ':').replace(/．/g, '.');
+            if (!cleaned) return NaN;
+            if (cleaned.includes(':')) {
+                const parts = cleaned.split(':');
+                if (parts.length !== 2) return NaN;
+                const m = parseFloat(parts[0]);
+                const s = parseFloat(parts[1]);
+                if (isNaN(m) || isNaN(s) || m < 0 || s < 0 || s >= 60) return NaN;
+                return m * 60 + s;
+            }
+            const val = parseFloat(cleaned);
+            return (!isNaN(val) && val > 0) ? val : NaN;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styleMap = {
+                info: 'bg-slate-900 text-white border-slate-700',
+                success: 'bg-emerald-700 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                error: 'bg-rose-700 text-white border-rose-500'
+            };
+            toast.className = `${styleMap[type] || styleMap.info} border px-4 py-2 rounded-xl shadow-lg text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // =====================================================================
+        // トラック1周距離 ＆ STEP 0（周回数・目標ペース）連動ロジック
+        // =====================================================================
+        function onTrackDistanceSelectChange() {
+            const select = document.getElementById('track-distance-select');
+            const customWrap = document.getElementById('custom-track-distance-wrap');
+            if (select.value === 'custom') {
+                customWrap.classList.remove('hidden');
+                customWrap.classList.add('flex');
+                const customVal = parseInt(document.getElementById('custom-track-distance-input').value, 10);
+                appState.trackDistance = (!isNaN(customVal) && customVal >= 50) ? customVal : 150;
+            } else {
+                customWrap.classList.add('hidden');
+                customWrap.classList.remove('flex');
+                appState.trackDistance = parseInt(select.value, 10) || 150;
+            }
+            updateTrackAndTargetUI();
+        }
+
+        function onCustomTrackDistanceInput() {
+            const val = parseInt(document.getElementById('custom-track-distance-input').value, 10);
+            if (!isNaN(val) && val >= 50 && val <= 1000) {
+                appState.trackDistance = val;
+                onTargetConfigChange();
+            }
+        }
+
+        function onTargetBasisChange() {
+            const basis = document.getElementById('target-basis-select').value;
+            const valInput = document.getElementById('target-basis-value');
+            const unitEl = document.getElementById('target-basis-unit');
+            appState.targetBasis = basis;
+
+            if (basis === 'laps') {
+                valInput.min = '2';
+                valInput.max = '40';
+                valInput.step = '1';
+                valInput.value = '7';
+                unitEl.textContent = '周';
+            } else if (basis === 'distance') {
+                valInput.min = '200';
+                valInput.max = '10000';
+                valInput.step = '50';
+                valInput.value = '1000';
+                unitEl.textContent = 'm';
+            } else if (basis === 'time') {
+                valInput.min = '1';
+                valInput.max = '30';
+                valInput.step = '0.5';
+                valInput.value = '8';
+                unitEl.textContent = '分';
+            }
+            onTargetConfigChange();
+        }
+
+        function onTargetConfigChange() {
+            const basis = appState.targetBasis;
+            const rawVal = parseFloat(document.getElementById('target-basis-value').value);
+            const pace = parseFloat(document.getElementById('target-pace-sec').value);
+            const trackDist = appState.trackDistance;
+
+            if (!isNaN(pace) && pace >= 10 && pace <= 300) {
+                appState.targetPaceSec = pace;
+            }
+
+            if (!isNaN(rawVal) && rawVal > 0) {
+                appState.targetBasisValue = rawVal;
+                if (basis === 'laps') {
+                    const laps = Math.max(1, Math.min(40, Math.round(rawVal)));
+                    appState.exactTargetLaps = laps;
+                } else if (basis === 'distance') {
+                    appState.exactTargetLaps = rawVal / trackDist;
+                } else if (basis === 'time') {
+                    const totalTargetSec = rawVal * 60;
+                    appState.exactTargetLaps = totalTargetSec / appState.targetPaceSec;
+                }
+            }
+
+            buildTargetSegments();
+            updateTrackAndTargetUI();
+        }
+
+        function getTimeLimitSec() {
+            return appState.targetBasis === 'time' ? (appState.targetBasisValue * 60) : Infinity;
+        }
+
+        function getSegmentDefinition(index) {
+            if (appState.segments[index]) {
+                return appState.segments[index];
+            }
+            const d = appState.trackDistance;
+            const pace = appState.targetPaceSec;
+            const lapNum = index + 1;
+            return {
+                index: lapNum,
+                label: `${lapNum}周`,
+                shortLabel: `${lapNum}周`,
+                distance: d,
+                targetDuration: Math.round(pace * 10) / 10,
+                targetSplit: Math.round(pace * lapNum * 10) / 10,
+                isPartial: false
+            };
+        }
+
+        function buildTargetSegments() {
+            const d = appState.trackDistance;
+            const pace = appState.targetPaceSec;
+
+            // 時間走（パターンB）：端数区間は作らず、完了した周回数だけで集計する（上限なし記録対応）
+            if (appState.targetBasis === 'time') {
+                const refLaps = Math.max(1, Math.floor(appState.exactTargetLaps));
+                const listCount = Math.max(refLaps + 2, appState.splits.length + 1, 6);
+                const segments = [];
+                let cumSplit = 0;
+                for (let i = 1; i <= listCount; i++) {
+                    cumSplit += pace;
+                    segments.push({
+                        index: i,
+                        label: `${i}周`,
+                        shortLabel: `${i}周`,
+                        distance: d,
+                        targetDuration: Math.round(pace * 10) / 10,
+                        targetSplit: Math.round(cumSplit * 10) / 10,
+                        isPartial: false
+                    });
+                }
+                appState.segments = segments;
+                appState.targetLaps = refLaps;
+                return;
+            }
+
+            const totalMeters = Math.max(1, Math.round(appState.exactTargetLaps * d));
+            const fullLaps = Math.floor(totalMeters / d);
+            const remMeters = totalMeters % d;
+            const segments = [];
+            let cumSplit = 0;
+
+            for (let i = 1; i <= fullLaps; i++) {
+                cumSplit += pace;
+                segments.push({
+                    index: i,
+                    label: `${i}周`,
+                    shortLabel: `${i}周`,
+                    distance: d,
+                    targetDuration: Math.round(pace * 10) / 10,
+                    targetSplit: Math.round(cumSplit * 10) / 10,
+                    isPartial: false
+                });
+            }
+
+            if (remMeters > 0 || segments.length === 0) {
+                const dist = remMeters > 0 ? remMeters : d;
+                const dur = pace * (dist / d);
+                cumSplit += dur;
+                const idx = segments.length + 1;
+                const lbl = remMeters > 0 ? `+${remMeters}m` : `${idx}周`;
+                segments.push({
+                    index: idx,
+                    label: lbl,
+                    shortLabel: lbl,
+                    distance: dist,
+                    targetDuration: Math.round(dur * 10) / 10,
+                    targetSplit: Math.round(cumSplit * 10) / 10,
+                    isPartial: remMeters > 0
+                });
+            }
+
+            appState.segments = segments;
+            appState.targetLaps = segments.length;
+        }
+
+        function onTargetFinishInput() {
+            if (appState.targetBasis === 'time') return;
+            const inputEl = document.getElementById('target-finish-input');
+            const finishSec = parseTimeInput(inputEl.value);
+            if (isNaN(finishSec) || finishSec <= 0) return;
+
+            const exactLaps = appState.exactTargetLaps;
+            if (exactLaps <= 0) return;
+
+            const calcPace = Math.round((finishSec / exactLaps) * 10) / 10;
+            if (calcPace >= 10 && calcPace <= 300) {
+                appState.targetPaceSec = calcPace;
+                document.getElementById('target-pace-sec').value = calcPace.toFixed(1);
+                buildTargetSegments();
+                updateTrackAndTargetUI(true);
+            }
+        }
+
+        function formatTargetFinishInputOnBlur() {
+            if (appState.targetBasis === 'time') return;
+            const inputEl = document.getElementById('target-finish-input');
+            const targetFinishSec = appState.exactTargetLaps * appState.targetPaceSec;
+            inputEl.value = formatTimeMMSSInt(targetFinishSec);
+        }
+
+        function formatLapsAndMeters(totalMeters, trackDist) {
+            const roundedMeters = Math.round(totalMeters);
+            const fullLaps = Math.floor(roundedMeters / trackDist);
+            const remMeters = roundedMeters % trackDist;
+            if (remMeters === 0) {
+                return `${fullLaps}周`;
+            }
+            return `${fullLaps}周＋${remMeters}m`;
+        }
+
+        function getGoalSummaryText() {
+            const d = appState.trackDistance;
+            if (appState.targetBasis === 'time') {
+                const fullLaps = Math.floor(appState.exactTargetLaps);
+                return `${appState.targetBasisValue}分間（目標 ${fullLaps}周）`;
+            }
+            const totalMeters = Math.round(appState.exactTargetLaps * d);
+            return formatLapsAndMeters(totalMeters, d);
+        }
+
+        function updateTrackAndTargetUI(skipFinishInputOverwrite = false) {
+            if (appState.segments.length === 0) {
+                buildTargetSegments();
+            }
+            const d = appState.trackDistance;
+            const basis = appState.targetBasis;
+            const basisVal = appState.targetBasisValue;
+            const segs = appState.segments;
+            const lastSeg = segs[segs.length - 1];
+            const exactLaps = appState.exactTargetLaps;
+            const pace = appState.targetPaceSec;
+            const totalMeters = Math.round(exactLaps * d);
+            const goalSummary = getGoalSummaryText();
+            const targetFinishSec = basis === 'time'
+                ? (basisVal * 60)
+                : (lastSeg ? lastSeg.targetSplit : (exactLaps * pace));
+
+            // ヘッダーバッジ
+            document.getElementById('header-track-badge').textContent =
+                `中学校 保健体育｜校庭トラック 1周${d}m`;
+
+            // STEP 0 連動表示更新
+            const subLabelEl = document.getElementById('calc-sub-label');
+            const subValEl = document.getElementById('calc-sub-value');
+            const goalBoxLabelEl = document.getElementById('calc-goal-box-label');
+            const finishInputEl = document.getElementById('target-finish-input');
+            const finishReadonlyEl = document.getElementById('calc-target-finish-readonly');
+
+            if (basis === 'laps') {
+                subLabelEl.textContent = '総距離';
+                subValEl.textContent = `${totalMeters.toLocaleString()}m`;
+                goalBoxLabelEl.textContent = '目標フィニッシュ ✎';
+                finishInputEl.classList.remove('hidden');
+                finishReadonlyEl.classList.add('hidden');
+                if (!skipFinishInputOverwrite) {
+                    finishInputEl.value = formatTimeMMSSInt(targetFinishSec);
+                }
+            } else if (basis === 'distance') {
+                subLabelEl.textContent = '目安周回';
+                subValEl.textContent = goalSummary;
+                goalBoxLabelEl.textContent = `${totalMeters.toLocaleString()}m目標タイム ✎`;
+                finishInputEl.classList.remove('hidden');
+                finishReadonlyEl.classList.add('hidden');
+                if (!skipFinishInputOverwrite) {
+                    finishInputEl.value = formatTimeMMSSInt(targetFinishSec);
+                }
+            } else if (basis === 'time') {
+                const targetFullLaps = Math.floor(exactLaps);
+                subLabelEl.textContent = '目標距離';
+                subValEl.textContent = `約${(targetFullLaps * d).toLocaleString()}m`;
+                goalBoxLabelEl.textContent = `${basisVal}分間目標周回`;
+                finishInputEl.classList.add('hidden');
+                finishReadonlyEl.classList.remove('hidden');
+                finishReadonlyEl.textContent = `${targetFullLaps}周（自動停止）`;
+            }
+
+            // STEP 1 見出し・タイマー表示更新
+            document.getElementById('sw-lap-list-title').innerHTML =
+                `<i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i><span>周回ラップ ＆ 目標ペース誤差（目標 ${pace.toFixed(1)}秒/周）</span>`;
+            document.getElementById('manual-panel-hint').textContent = basis === 'time'
+                ? `※${basisVal}分間で完了した各周の「通過タイム（累計）」を入力・修正してください（目標目安：1周 ${pace.toFixed(1)}秒）`
+                : `※目標（${goalSummary}・${totalMeters.toLocaleString()}m）の各区間「通過タイム（累計）」を入力・修正してください（目標目安：1周 ${pace.toFixed(1)}秒）`;
+
+            updateStopwatchUI();
+            renderLiveLapList();
+            if (appState.mode === 'manual') {
+                renderManualInputsGrid();
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // STEP 1：ストップウォッチ計測 ＆ リアルタイム誤差・声かけナビ
+        // =====================================================================
+        function handleStopwatchMainAction() {
+            if (appState.swStatus === 'idle') {
+                // スタート
+                appState.splits = [];
+                appState.swAccumulatedMs = 0;
+                appState.swStartTime = performance.now();
+                appState.swStatus = 'running';
+                if (appState.targetBasis === 'time') {
+                    buildTargetSegments();
+                }
+                startTimerLoop();
+                updateStopwatchUI();
+                renderLiveLapList();
+                const startMsg = appState.targetBasis === 'time'
+                    ? `${appState.targetBasisValue}分間走スタート！（設定時間で自動停止・目標 ${appState.targetPaceSec.toFixed(1)}秒/周）`
+                    : `ペース走スタート！（目標 ${appState.targetPaceSec.toFixed(1)}秒/周・${getGoalSummaryText()}）`;
+                showToast(startMsg, 'info');
+            } else if (appState.swStatus === 'running') {
+                // 区間通過ラップ記録
+                const elapsedSec = getCurrentElapsedSec();
+                const limitSec = getTimeLimitSec();
+                if (appState.targetBasis === 'time' && elapsedSec >= limitSec) {
+                    completeTimeTrialAutoStop();
+                    return;
+                }
+
+                const recordedSec = Math.round(elapsedSec * 10) / 10;
+                const prevSplit = appState.splits.length > 0 ? appState.splits[appState.splits.length - 1] : 0;
+
+                if (recordedSec <= prevSplit) {
+                    showToast('直前の区間と同じ時刻です。少し待ってからタップしてください。', 'warning');
+                    return;
+                }
+
+                appState.splits.push(recordedSec);
+                const idx = appState.splits.length - 1;
+                if (appState.targetBasis === 'time') {
+                    buildTargetSegments();
+                }
+                const seg = getSegmentDefinition(idx);
+                const lapDuration = recordedSec - prevSplit;
+                const diff = lapDuration - seg.targetDuration;
+                const cumDiff = recordedSec - seg.targetSplit;
+
+                updateCalloutBanner(seg.label, lapDuration, recordedSec, diff, cumDiff);
+
+                // 距離・周回設定時は最終区間に達したら自動フィニッシュ（時間走は設定時間到達まで継続）
+                if (appState.targetBasis !== 'time' && appState.splits.length >= appState.segments.length) {
+                    appState.swAccumulatedMs = elapsedSec * 1000;
+                    appState.swStatus = 'finished';
+                    resetHrTimerState();
+                    stopTimerLoop();
+                    showToast(`🏁 フィニッシュ！脈を見つけたら「15秒 心拍数計測スタート」を押そう！`, 'success');
+                }
+
+                updateStopwatchUI();
+                renderLiveLapList();
+            } else if (appState.swStatus === 'paused') {
+                // 再開
+                appState.swStartTime = performance.now();
+                appState.swStatus = 'running';
+                startTimerLoop();
+                updateStopwatchUI();
+            } else if (appState.swStatus === 'finished') {
+                // フィニッシュ後の「15秒心拍数計測タイマー」操作
+                handleHrTimerAction();
+            }
+        }
+
+        function completeTimeTrialAutoStop() {
+            const limitSec = getTimeLimitSec();
+            stopTimerLoop();
+            appState.swAccumulatedMs = limitSec * 1000;
+            appState.swStatus = 'finished';
+            resetHrTimerState();
+            document.getElementById('sw-timer-display').textContent = formatTimeMMSS(limitSec);
+            playHrBeep(1046.5, 0.32);
+            updateStopwatchUI();
+            renderLiveLapList();
+            const lapsDone = appState.splits.length;
+            showToast(`⏰ ${appState.targetBasisValue}分経過で自動停止しました！（完了 ${lapsDone}周・続けて15秒心拍数を測れます）`, 'success');
+        }
+
+        function handleHrTimerAction() {
+            if (appState.hrStatus === 'idle' || appState.hrStatus === 'done') {
+                startHrTimer();
+            } else if (appState.hrStatus === 'running') {
+                stopHrTimer(true);
+                showToast('15秒タイマーを中断しました。もう一度タップで再計測できます。', 'info');
+            }
+        }
+
+        function startHrTimer() {
+            stopHrTimer(false);
+            appState.hrStatus = 'running';
+            appState.hrStartTime = performance.now();
+            playHrBeep(880, 0.14);
+            updateStopwatchUI();
+            showToast('💓 15秒間スタート！首や手首の脈の回数を数えよう！', 'info');
+
+            const tickHr = () => {
+                if (appState.hrStatus !== 'running') return;
+                const elapsed = (performance.now() - appState.hrStartTime) / 1000;
+                const remaining = Math.max(0, 15.0 - elapsed);
+                updateHrCountdownUI(remaining);
+
+                if (remaining <= 0) {
+                    appState.hrStatus = 'done';
+                    appState.hrTimerId = null;
+                    playHrBeep(1174.66, 0.28);
+                    updateStopwatchUI();
+                    showToast('✅ 15秒終了！数えた回数を下の「15秒計測×4」に入力しよう！', 'success');
+                    const hr15Input = document.getElementById('hr-15sec');
+                    if (hr15Input) {
+                        hr15Input.focus();
+                    }
+                    return;
+                }
+                appState.hrTimerId = requestAnimationFrame(tickHr);
+            };
+            appState.hrTimerId = requestAnimationFrame(tickHr);
+        }
+
+        function stopHrTimer(resetToIdle = true) {
+            if (appState.hrTimerId !== null) {
+                cancelAnimationFrame(appState.hrTimerId);
+                appState.hrTimerId = null;
+            }
+            if (resetToIdle) {
+                appState.hrStatus = 'idle';
+                updateStopwatchUI();
+            }
+        }
+
+        function resetHrTimerState() {
+            if (appState.hrTimerId !== null) {
+                cancelAnimationFrame(appState.hrTimerId);
+                appState.hrTimerId = null;
+            }
+            appState.hrStatus = 'idle';
+            appState.hrStartTime = 0;
+        }
+
+        function updateHrCountdownUI(remainingSec) {
+            const box = document.getElementById('sw-countdown-box');
+            const labelEl = document.getElementById('sw-countdown-label');
+            const dispEl = document.getElementById('sw-countdown-display');
+            const mainTitle = document.getElementById('sw-main-btn-title');
+            if (!box || !labelEl || !dispEl || !mainTitle) return;
+
+            const isUrgent = remainingSec <= 3.0;
+            box.className = isUrgent
+                ? 'bg-amber-950/90 border border-amber-400 rounded-lg px-2.5 py-1 text-right transition-colors'
+                : 'bg-rose-950/90 border border-rose-400 rounded-lg px-2.5 py-1 text-right transition-colors';
+            labelEl.className = isUrgent
+                ? 'text-[10px] font-extrabold text-amber-300 leading-none'
+                : 'text-[10px] font-extrabold text-rose-300 leading-none';
+            labelEl.textContent = '💓 心拍計測残り';
+            dispEl.className = isUrgent
+                ? 'font-mono text-xl sm:text-2xl font-black tracking-tight text-amber-300 tabular-nums leading-none mt-1'
+                : 'font-mono text-xl sm:text-2xl font-black tracking-tight text-rose-200 tabular-nums leading-none mt-1';
+            dispEl.textContent = `あと ${remainingSec.toFixed(1)}秒`;
+
+            mainTitle.textContent = `💓 心拍計測中… あと ${remainingSec.toFixed(1)}秒`;
+        }
+
+        function togglePauseStopwatch() {
+            if (appState.swStatus === 'running') {
+                appState.swAccumulatedMs += (performance.now() - appState.swStartTime);
+                appState.swStatus = 'paused';
+                stopTimerLoop();
+                updateStopwatchUI();
+            } else if (appState.swStatus === 'paused') {
+                appState.swStartTime = performance.now();
+                appState.swStatus = 'running';
+                startTimerLoop();
+                updateStopwatchUI();
+            }
+        }
+
+        function finishStopwatchEarly() {
+            if (appState.splits.length === 0) {
+                showToast('少なくとも1周以上のラップを記録してから終了してください', 'warning');
+                return;
+            }
+            stopTimerLoop();
+            const count = appState.splits.length;
+            if (appState.targetBasis !== 'time') {
+                appState.segments = appState.segments.slice(0, count);
+                appState.targetLaps = count;
+                const totalDist = appState.segments.reduce((sum, s) => sum + s.distance, 0);
+                appState.exactTargetLaps = totalDist / appState.trackDistance;
+                if (appState.targetBasis === 'laps') {
+                    appState.targetBasisValue = count;
+                    document.getElementById('target-basis-value').value = count;
+                }
+            }
+            appState.swStatus = 'finished';
+            appState.swAccumulatedMs = appState.splits[count - 1] * 1000;
+            resetHrTimerState();
+            updateTrackAndTargetUI();
+            showToast(`🏁 ${count}周完了で計測を終了しました！続けて15秒心拍数を測れます`, 'success');
+        }
+
+        function undoLastStopwatchLap() {
+            if (appState.splits.length === 0) return;
+            appState.splits.pop();
+            resetHrTimerState();
+            if (appState.swStatus === 'finished') {
+                appState.swStatus = 'paused';
+            }
+            if (appState.splits.length > 0) {
+                const idx = appState.splits.length - 1;
+                const seg = getSegmentDefinition(idx);
+                const prev = idx > 0 ? appState.splits[idx - 1] : 0;
+                const lapDur = appState.splits[idx] - prev;
+                const cumDiff = appState.splits[idx] - seg.targetSplit;
+                updateCalloutBanner(seg.label, lapDur, appState.splits[idx], lapDur - seg.targetDuration, cumDiff);
+            } else {
+                resetCalloutBanner();
+            }
+            updateStopwatchUI();
+            renderLiveLapList();
+        }
+
+        function updateCalloutBanner(segLabel, lapDuration, splitSec, diffSec, cumDiffSec) {
+            const box = document.getElementById('pace-callout-box');
+            const headline = document.getElementById('callout-headline');
+            const subtext = document.getElementById('callout-subtext');
+            const absLap = Math.abs(diffSec);
+            const absCum = Math.abs(cumDiffSec);
+
+            const lapState = absLap <= 0.5 ? 'even' : (diffSec < 0 ? 'fast' : 'slow');
+            const cumState = absCum <= 0.8 ? 'even' : (cumDiffSec < 0 ? 'fast' : 'slow');
+
+            // 1行目：実測の区間ラップと通過タイムを表示
+            headline.textContent = `${segLabel}完了（区間ラップ ${lapDuration.toFixed(1)}秒 ／ 通過タイム ${formatTimeMMSS(splitSec)}）`;
+
+            // 2行目：横幅いっぱいに声かけセリフを2行以内で大きく表示
+            const lapSecStr = `${Math.abs(diffSec).toFixed(1)}秒`;
+            const cumSecStr = `${Math.abs(cumDiffSec).toFixed(1)}秒`;
+            const lapUnitName = segLabel.startsWith('+') ? '今の区間' : '今の1周';
+
+            if (lapState === 'even' && cumState === 'even') {
+                box.className = 'bg-emerald-50 border-2 border-emerald-400 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}も全体も誤差0.5秒以内で設定通り！そのリズムをキープしよう！」`;
+            } else if (lapState === 'even' && cumState === 'fast') {
+                box.className = 'bg-teal-50 border-2 border-teal-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}は設定通り！全体で${cumSecStr}早いから、少し緩めてタイムを合わせよう！」`;
+            } else if (lapState === 'even' && cumState === 'slow') {
+                box.className = 'bg-amber-50 border-2 border-amber-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}は設定通り！全体であと${cumSecStr}遅れだから、少し上げて取り戻そう！」`;
+            } else if (lapState === 'fast' && cumState === 'fast') {
+                box.className = 'bg-sky-50 border-2 border-sky-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}速いよ！全体でも${cumSecStr}早いから、ペースを落として合わせよう！」`;
+            } else if (lapState === 'fast' && cumState === 'even') {
+                box.className = 'bg-teal-50 border-2 border-teal-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}速くて全体が予定通りに戻ったよ！ここからは設定ペースで！」`;
+            } else if (lapState === 'fast' && cumState === 'slow') {
+                box.className = 'bg-teal-50 border-2 border-teal-400 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}速くていい調整！全体であと${cumSecStr}遅れ、そのまま追い上げよう！」`;
+            } else if (lapState === 'slow' && cumState === 'fast') {
+                box.className = 'bg-amber-50 border-2 border-amber-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[72px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}遅いけど全体はまだ${cumSecStr}早いよ！次から設定ペースに戻そう！」`;
+            } else if (lapState === 'slow' && cumState === 'even') {
+                box.className = 'bg-amber-50 border-2 border-amber-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[68px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}遅れて全体が予定通りになったよ！ここから設定ペースを保とう！」`;
+            } else {
+                box.className = 'bg-rose-50 border-2 border-rose-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[68px]';
+                subtext.textContent = `「${lapUnitName}${lapSecStr}遅れて全体で${cumSecStr}遅れ！腕を振って設定タイムに追いつこう！」`;
+            }
+        }
+
+        function resetCalloutBanner() {
+            const box = document.getElementById('pace-callout-box');
+            box.className = 'bg-emerald-50 border-2 border-emerald-300 rounded-xl px-3.5 py-2 flex flex-col justify-center gap-1 transition shadow-2xs min-h-[68px]';
+            document.getElementById('callout-headline').textContent = 'ペア声かけナビ：1周通過ごとに「実測タイム」と「声かけセリフ」を表示';
+            document.getElementById('callout-subtext').textContent = '区間ラップと通過タイムの両方から、走者への具体的な声かけを提案します！';
+        }
+
+        function resetStopwatch() {
+            stopTimerLoop();
+            resetHrTimerState();
+            appState.splits = [];
+            appState.swStatus = 'idle';
+            appState.swStartTime = 0;
+            appState.swAccumulatedMs = 0;
+            if (appState.targetBasis === 'time') {
+                buildTargetSegments();
+            }
+            document.getElementById('sw-timer-display').textContent = '00:00.0';
+            resetCalloutBanner();
+            updateStopwatchUI();
+            renderLiveLapList();
+            if (appState.mode === 'manual') {
+                renderManualInputsGrid();
+            }
+        }
+
+        function getCurrentElapsedSec() {
+            if (appState.swStatus === 'running') {
+                return (appState.swAccumulatedMs + (performance.now() - appState.swStartTime)) / 1000;
+            }
+            return appState.swAccumulatedMs / 1000;
+        }
+
+        function startTimerLoop() {
+            stopTimerLoop();
+            const tick = () => {
+                if (appState.swStatus !== 'running') return;
+                const sec = getCurrentElapsedSec();
+                const limitSec = getTimeLimitSec();
+                if (appState.targetBasis === 'time' && sec >= limitSec) {
+                    completeTimeTrialAutoStop();
+                    return;
+                }
+                document.getElementById('sw-timer-display').textContent = formatTimeMMSS(sec);
+                updateCountdownDisplay(sec);
+                appState.swTimerId = requestAnimationFrame(tick);
+            };
+            appState.swTimerId = requestAnimationFrame(tick);
+        }
+
+        function stopTimerLoop() {
+            if (appState.swTimerId !== null) {
+                cancelAnimationFrame(appState.swTimerId);
+                appState.swTimerId = null;
+            }
+        }
+
+        function updateCountdownDisplay(elapsedSec) {
+            const box = document.getElementById('sw-countdown-box');
+            const labelEl = document.getElementById('sw-countdown-label');
+            const dispEl = document.getElementById('sw-countdown-display');
+            if (!box || !labelEl || !dispEl) return;
+
+            const isTimeBasis = appState.targetBasis === 'time';
+            const segs = appState.segments;
+            const totalSegs = segs.length;
+            const completed = appState.splits.length;
+            const nextIdx = isTimeBasis ? completed : Math.min(completed, totalSegs - 1);
+            const nextSeg = getSegmentDefinition(nextIdx);
+
+            if (appState.swStatus === 'finished') {
+                if (appState.hrStatus === 'running') {
+                    return;
+                }
+                if (appState.hrStatus === 'done') {
+                    box.className = 'bg-rose-950/85 border border-rose-400/70 rounded-lg px-2.5 py-1 text-right transition-colors';
+                    labelEl.className = 'text-[10px] font-extrabold text-rose-300 leading-none';
+                    labelEl.textContent = '💓 心拍計測';
+                    dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-rose-200 tabular-nums leading-none mt-1';
+                    dispEl.textContent = '15.0秒完了';
+                    return;
+                }
+                if (isTimeBasis) {
+                    const targetFullLaps = Math.floor(appState.exactTargetLaps);
+                    const lapDiff = completed - targetFullLaps;
+                    const lapDiffText = lapDiff === 0 ? '目標通り' : (lapDiff > 0 ? `目標+${lapDiff}周` : `目標${lapDiff}周`);
+                    box.className = 'bg-emerald-950/80 border border-emerald-500/60 rounded-lg px-2.5 py-1 text-right transition-colors';
+                    labelEl.className = 'text-[10px] font-extrabold text-emerald-300 leading-none';
+                    labelEl.textContent = `${appState.targetBasisValue}分間完了周回`;
+                    dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-emerald-300 tabular-nums leading-none mt-1';
+                    dispEl.textContent = `${completed}周（${lapDiffText}）`;
+                    return;
+                }
+                const finalSec = appState.splits[completed - 1] || elapsedSec;
+                const goalTarget = segs[totalSegs - 1] ? segs[totalSegs - 1].targetSplit : nextSeg.targetSplit;
+                const finalDiff = finalSec - goalTarget;
+                box.className = 'bg-emerald-950/80 border border-emerald-500/60 rounded-lg px-2.5 py-1 text-right transition-colors';
+                labelEl.className = 'text-[10px] font-extrabold text-emerald-300 leading-none';
+                labelEl.textContent = 'ゴール目標比';
+                dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-emerald-300 tabular-nums leading-none mt-1';
+                dispEl.textContent = formatSignedSec(finalDiff);
+                return;
+            }
+
+            labelEl.textContent = `${nextSeg.label}通過目安まで`;
+
+            if (appState.swStatus === 'idle') {
+                box.className = 'bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1 text-right transition-colors';
+                labelEl.className = 'text-[10px] font-extrabold text-amber-300 leading-none';
+                dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-amber-300 tabular-nums leading-none mt-1';
+                dispEl.textContent = `あと ${nextSeg.targetSplit.toFixed(1)}秒`;
+                return;
+            }
+
+            const remaining = nextSeg.targetSplit - elapsedSec;
+            if (remaining > 5.0) {
+                box.className = 'bg-slate-800/90 border border-emerald-500/40 rounded-lg px-2.5 py-1 text-right transition-colors';
+                labelEl.className = 'text-[10px] font-extrabold text-emerald-300 leading-none';
+                dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-emerald-300 tabular-nums leading-none mt-1';
+                dispEl.textContent = `あと ${remaining.toFixed(1)}秒`;
+            } else if (remaining >= -0.05) {
+                const safeRem = Math.max(0, remaining);
+                box.className = 'bg-amber-950/90 border border-amber-400 rounded-lg px-2.5 py-1 text-right transition-colors';
+                labelEl.className = 'text-[10px] font-extrabold text-amber-300 leading-none';
+                dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-amber-300 tabular-nums leading-none mt-1';
+                dispEl.textContent = `あと ${safeRem.toFixed(1)}秒`;
+            } else {
+                const overdue = Math.abs(remaining);
+                box.className = 'bg-rose-950/90 border border-rose-500 rounded-lg px-2.5 py-1 text-right transition-colors';
+                labelEl.className = 'text-[10px] font-extrabold text-rose-300 leading-none';
+                dispEl.className = 'font-mono text-xl sm:text-2xl font-black tracking-tight text-rose-300 tabular-nums leading-none mt-1';
+                dispEl.textContent = `+${overdue.toFixed(1)}秒`;
+            }
+        }
+
+        function updateStopwatchUI() {
+            const isTimeBasis = appState.targetBasis === 'time';
+            const segs = appState.segments;
+            const totalSegs = segs.length;
+            const pace = appState.targetPaceSec;
+            const totalMeters = Math.round(appState.exactTargetLaps * appState.trackDistance);
+            const goalSummary = getGoalSummaryText();
+            const targetFinishSec = isTimeBasis
+                ? (appState.targetBasisValue * 60)
+                : (segs.length > 0 ? segs[segs.length - 1].targetSplit : (appState.exactTargetLaps * pace));
+            const completed = appState.splits.length;
+            const nextIdx = isTimeBasis ? completed : Math.min(completed, totalSegs - 1);
+            const nextSeg = getSegmentDefinition(nextIdx);
+            const targetFullLaps = Math.floor(appState.exactTargetLaps);
+
+            const indicator = document.getElementById('sw-lap-indicator');
+            const subHint = document.getElementById('sw-sub-hint');
+            const timerLabel = document.getElementById('sw-timer-label');
+            const mainBtn = document.getElementById('sw-main-btn');
+            const mainTitle = document.getElementById('sw-main-btn-title');
+            const mainSub = document.getElementById('sw-main-btn-sub');
+            const undoBtn = document.getElementById('sw-undo-btn');
+            const pauseBtn = document.getElementById('sw-stop-pause-btn');
+            const pauseLabel = document.getElementById('sw-pause-label');
+            const finishEarlyBtn = document.getElementById('sw-finish-early-btn');
+
+            timerLabel.textContent = isTimeBasis
+                ? `経過（自動停止 ${formatTimeMMSS(targetFinishSec)}）`
+                : `経過（目安 ${formatTimeMMSS(targetFinishSec)}）`;
+            updateCountdownDisplay(getCurrentElapsedSec());
+            undoBtn.disabled = completed === 0;
+            if (finishEarlyBtn) {
+                finishEarlyBtn.disabled = completed === 0 || appState.swStatus === 'finished';
+            }
+
+            if (appState.swStatus === 'idle') {
+                indicator.textContent = isTimeBasis
+                    ? `スタート待機中（${appState.targetBasisValue}分間走・自動停止）`
+                    : `スタート待機中（${goalSummary}・${totalMeters.toLocaleString()}m）`;
+                subHint.textContent = `${nextSeg.label} 目標通過目安：${formatTimeMMSS(nextSeg.targetSplit)}（${pace.toFixed(1)}秒/周）`;
+                mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-amber-400 hover:bg-amber-300 text-slate-950 border-b-4 border-orange-700 cursor-pointer';
+                mainTitle.textContent = '▶ スタート（ペース走開始）';
+                mainSub.textContent = isTimeBasis
+                    ? `合図と同時にタップ！${appState.targetBasisValue}分経過で自動停止します`
+                    : '合図と同時にタップ！走者の通過ごとに記録します';
+                pauseBtn.disabled = true;
+                pauseLabel.textContent = '一時停止';
+            } else if (appState.swStatus === 'running') {
+                if (isTimeBasis) {
+                    indicator.textContent = `🏃‍♂️ ${appState.targetBasisValue}分間走 計測中（現在 ${nextSeg.label}目 走行中）`;
+                    subHint.textContent = `${nextSeg.label} 目標通過タイム：${formatTimeMMSS(nextSeg.targetSplit)}（${formatTimeMMSS(targetFinishSec)}で自動停止）`;
+                    mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-b-4 border-emerald-800 cursor-pointer';
+                    mainTitle.textContent = `⏱️ ${nextSeg.label} 通過ラップ記録`;
+                    mainSub.textContent = `ライン通過ごとにタップ！（目安 ${formatTimeMMSS(nextSeg.targetSplit)}）`;
+                } else {
+                    const isFinal = nextIdx === totalSegs - 1;
+                    indicator.textContent = isFinal
+                        ? `🔥 最終区間（${nextSeg.label}）走行中！（あと少しでゴール）`
+                        : `🏃‍♂️ 現在 ${nextSeg.label}目 走行中（目標 ${goalSummary}）`;
+                    subHint.textContent = `${nextSeg.label} 目標通過タイム：${formatTimeMMSS(nextSeg.targetSplit)}（区間目標 ${nextSeg.targetDuration.toFixed(1)}秒）`;
+                    mainBtn.className = isFinal
+                        ? 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-rose-500 hover:bg-rose-400 text-white border-b-4 border-rose-800 cursor-pointer'
+                        : 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-b-4 border-emerald-800 cursor-pointer';
+                    mainTitle.textContent = isFinal
+                        ? `🏁 フィニッシュ！（${nextSeg.label}ゴール）`
+                        : `⏱️ ${nextSeg.label} 通過ラップ記録`;
+                    mainSub.textContent = isFinal
+                        ? `走者がゴールラインを通過した瞬間にタップ！（目安 ${formatTimeMMSS(nextSeg.targetSplit)}）`
+                        : `走者がラインを通過した瞬間にタップ！（目安 ${formatTimeMMSS(nextSeg.targetSplit)}）`;
+                }
+                pauseBtn.disabled = false;
+                pauseLabel.textContent = '一時停止';
+            } else if (appState.swStatus === 'paused') {
+                indicator.textContent = isTimeBasis
+                    ? `⏸️ 一時停止中（完了 ${completed}周）`
+                    : `⏸️ 一時停止中（${completed} / ${totalSegs}区間 完了）`;
+                subHint.textContent = '「▶ 計測を再開」または「手入力修正」が可能です';
+                mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-sky-400 hover:bg-sky-300 text-slate-950 border-b-4 border-sky-700 cursor-pointer';
+                mainTitle.textContent = '▶ 計測を再開する';
+                mainSub.textContent = `次は ${nextSeg.label} の通過ラップを記録します`;
+                pauseBtn.disabled = false;
+                pauseLabel.textContent = '再開';
+            } else if (appState.swStatus === 'finished') {
+                const finalSec = isTimeBasis
+                    ? getCurrentElapsedSec()
+                    : (appState.splits[appState.splits.length - 1] || 0);
+                document.getElementById('sw-timer-display').textContent = formatTimeMMSS(finalSec);
+
+                if (isTimeBasis) {
+                    const doneMeters = completed * appState.trackDistance;
+                    indicator.textContent = `⏰ ${appState.targetBasisValue}分間走 終了！（完了 ${completed}周・${doneMeters.toLocaleString()}m）`;
+                    subHint.textContent = completed > 0
+                        ? `${completed}周通過タイム：${formatTimeMMSS(appState.splits[completed - 1])}（目標 ${targetFullLaps}周）`
+                        : '完了周回が0周です（手入力修正から調整できます）';
+                } else {
+                    indicator.textContent = `🎉 フィニッシュ完了！（${goalSummary}・${totalMeters.toLocaleString()}m）`;
+                    subHint.textContent = `フィニッシュ：${formatTimeMMSS(finalSec)}（目標比 ${formatSignedSec(finalSec - targetFinishSec)}）`;
+                }
+
+                if (appState.hrStatus === 'running') {
+                    mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-rose-600 hover:bg-rose-500 text-white border-b-4 border-rose-900 cursor-pointer animate-pulse';
+                    mainTitle.textContent = '💓 心拍計測中… あと 15.0秒';
+                    mainSub.textContent = '首や手首の脈の回数を数えよう！（タップで中断）';
+                } else if (appState.hrStatus === 'done') {
+                    mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-emerald-600 hover:bg-emerald-500 text-white border-b-4 border-emerald-900 cursor-pointer';
+                    mainTitle.textContent = '✅ 15秒計測完了！STEP 2へ回数を入力';
+                    mainSub.textContent = 'もう一度15秒測り直す場合はここをタップ';
+                } else {
+                    mainBtn.className = 'w-full h-[78px] px-2 rounded-xl font-black text-base sm:text-lg lg:text-[19px] tracking-tight shadow-lg flex flex-col items-center justify-center gap-0.5 transition transform active:scale-[0.98] select-none bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white border-b-4 border-rose-900 cursor-pointer';
+                    mainTitle.textContent = '💓 15秒 心拍数計測スタート';
+                    mainSub.textContent = '脈を見つけたらタップ！15秒間の拍動数を数えます';
+                }
+                pauseBtn.disabled = true;
+                pauseLabel.textContent = '完了';
+            }
+
+            // 上部リアルタイム集計バッジ更新
+            if (isTimeBasis) {
+                document.getElementById('live-lap-progress').textContent = `${completed}周 / 目標${targetFullLaps}周`;
+                document.getElementById('sw-progress-badge').textContent = `完了 ${completed}周（${appState.targetBasisValue}分間）`;
+            } else {
+                const doneDist = appState.splits.reduce((acc, _, i) => acc + (segs[i] ? segs[i].distance : appState.trackDistance), 0);
+                const doneLabel = completed > 0 ? formatLapsAndMeters(doneDist, appState.trackDistance) : '0周';
+                document.getElementById('live-lap-progress').textContent = `${doneLabel} / ${goalSummary}`;
+                document.getElementById('sw-progress-badge').textContent = `完了 ${completed} / ${totalSegs}区間`;
+            }
+
+            if (completed > 0) {
+                const lastIdx = completed - 1;
+                const lastSeg = getSegmentDefinition(lastIdx);
+                const lastSplit = appState.splits[lastIdx];
+                const prevSplit = lastIdx > 0 ? appState.splits[lastIdx - 1] : 0;
+                const lastLapDur = lastSplit - prevSplit;
+                const lastDiff = lastLapDur - lastSeg.targetDuration;
+                const cumDiff = lastSplit - lastSeg.targetSplit;
+
+                const lastDiffEl = document.getElementById('live-last-diff');
+                lastDiffEl.textContent = formatSignedSec(lastDiff);
+                lastDiffEl.className = Math.abs(lastDiff) <= 0.5
+                    ? 'font-black text-emerald-300'
+                    : (lastDiff < 0 ? 'font-black text-sky-300' : 'font-black text-rose-300');
+
+                const cumDiffEl = document.getElementById('live-cum-diff');
+                cumDiffEl.textContent = formatSignedSec(cumDiff);
+                cumDiffEl.className = Math.abs(cumDiff) <= 1.0
+                    ? 'font-black text-emerald-300 text-sm'
+                    : (cumDiff < 0 ? 'font-black text-sky-300 text-sm' : 'font-black text-rose-300 text-sm');
+            } else {
+                document.getElementById('live-last-diff').textContent = '--.-秒';
+                document.getElementById('live-last-diff').className = 'font-black text-slate-300';
+                document.getElementById('live-cum-diff').textContent = '±0.0秒';
+                document.getElementById('live-cum-diff').className = 'font-black text-emerald-300 text-sm';
+            }
+        }
+
+        function renderLiveLapList() {
+            const container = document.getElementById('sw-live-lap-list');
+            const segs = appState.segments;
+            const displayCount = Math.max(segs.length, appState.splits.length);
+            let html = '';
+
+            for (let i = 0; i < displayCount; i++) {
+                const seg = getSegmentDefinition(i);
+                if (i < appState.splits.length) {
+                    const split = appState.splits[i];
+                    const prev = i > 0 ? appState.splits[i - 1] : 0;
+                    const dur = split - prev;
+                    const diff = dur - seg.targetDuration;
+                    const absDiff = Math.abs(diff);
+
+                    let badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                    if (absDiff > 1.0) {
+                        badgeClass = diff < 0 ? 'bg-sky-100 text-sky-800 border-sky-300' : 'bg-rose-100 text-rose-800 border-rose-300';
+                    } else if (absDiff > 0.5) {
+                        badgeClass = 'bg-amber-100 text-amber-900 border-amber-300';
+                    }
+
+                    html += `
+                        <div class="bg-white border border-slate-200 rounded-md px-2 py-0.5 flex items-center justify-between gap-1 shadow-2xs">
+                            <div class="min-w-0">
+                                <span class="font-extrabold text-slate-500">${seg.label}</span>
+                                <span class="font-mono font-black text-slate-900 ml-0.5">${dur.toFixed(1)}s</span>
+                            </div>
+                            <span class="text-[10px] font-black px-1 rounded border ${badgeClass} shrink-0">${formatSignedSec(diff)}</span>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="bg-slate-100/70 border border-dashed border-slate-200 rounded-md px-2 py-0.5 flex items-center justify-between gap-1 text-slate-400">
+                            <span class="font-bold">${seg.label}</span>
+                            <span class="font-mono text-[10px]">目安 ${formatTimeMMSS(seg.targetSplit)}</span>
+                        </div>
+                    `;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        // =====================================================================
+        // モード切替（ストップウォッチ ⇄ 手入力・ラップ修正）
+        // =====================================================================
+        function switchMode(targetMode) {
+            appState.mode = targetMode;
+            const swPanel = document.getElementById('stopwatch-panel');
+            const manualPanel = document.getElementById('manual-panel');
+            const tabSw = document.getElementById('tab-stopwatch');
+            const tabManual = document.getElementById('tab-manual');
+
+            if (targetMode === 'stopwatch') {
+                swPanel.classList.remove('hidden');
+                manualPanel.classList.add('hidden');
+                tabSw.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold transition bg-emerald-600 text-white shadow-2xs flex items-center gap-1 cursor-pointer';
+                tabManual.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer';
+                updateStopwatchUI();
+                renderLiveLapList();
+            } else {
+                if (appState.swStatus === 'running') {
+                    togglePauseStopwatch();
+                }
+                swPanel.classList.add('hidden');
+                manualPanel.classList.remove('hidden');
+                tabManual.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold transition bg-emerald-600 text-white shadow-2xs flex items-center gap-1 cursor-pointer';
+                tabSw.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer';
+                renderManualInputsGrid();
+            }
+        }
+
+        function addManualLapRow() {
+            const nextIndex = appState.segments.length;
+            appState.segments.push(getSegmentDefinition(nextIndex));
+            renderManualInputsGrid();
+        }
+
+        function renderManualInputsGrid() {
+            const grid = document.getElementById('lap-inputs-grid');
+            const addLapBtn = document.getElementById('manual-add-lap-btn');
+            if (addLapBtn) {
+                if (appState.targetBasis === 'time') {
+                    addLapBtn.classList.remove('hidden');
+                } else {
+                    addLapBtn.classList.add('hidden');
+                }
+            }
+
+            const segs = appState.segments;
+            const count = Math.max(segs.length, appState.splits.length);
+            let html = '';
+            let cumDist = 0;
+
+            for (let i = 0; i < count; i++) {
+                const seg = getSegmentDefinition(i);
+                cumDist += seg.distance;
+                const valStr = i < appState.splits.length ? formatTimeMMSS(appState.splits[i]) : '';
+                const placeholderStr = formatTimeMMSS(seg.targetSplit);
+                html += `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 flex flex-col gap-0.5">
+                        <div class="flex items-center justify-between text-[10px] font-extrabold">
+                            <span class="text-slate-700">${seg.label} (${cumDist}m)</span>
+                            <span id="manual-lap-diff-${i}" class="text-teal-700">目安 ${placeholderStr}</span>
+                        </div>
+                        <input type="text" id="manual-split-input-${i}" value="${valStr}" placeholder="${placeholderStr}"
+                            oninput="onManualSplitChange()"
+                            class="w-full py-1 px-2 text-center font-mono text-xs sm:text-sm font-black bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+                `;
+            }
+            grid.innerHTML = html;
+            onManualSplitChange();
+        }
+
+        function onManualSplitChange() {
+            const segs = appState.segments;
+            const count = Math.max(segs.length, appState.splits.length);
+            const parsedSplits = [];
+            let hasOrderError = false;
+
+            for (let i = 0; i < count; i++) {
+                const seg = getSegmentDefinition(i);
+                const inputEl = document.getElementById(`manual-split-input-${i}`);
+                const diffEl = document.getElementById(`manual-lap-diff-${i}`);
+                if (!inputEl) continue;
+
+                const sec = parseTimeInput(inputEl.value);
+                if (!isNaN(sec)) {
+                    const prev = parsedSplits.length > 0 ? parsedSplits[parsedSplits.length - 1] : 0;
+                    if (sec <= prev) {
+                        hasOrderError = true;
+                        diffEl.textContent = '⚠ 逆転';
+                        diffEl.className = 'text-rose-600 font-black';
+                    } else {
+                        const dur = sec - prev;
+                        const diff = dur - seg.targetDuration;
+                        diffEl.textContent = `${dur.toFixed(1)}s (${formatSignedSec(diff)})`;
+                        diffEl.className = Math.abs(diff) <= 0.5 ? 'text-emerald-700 font-black' : 'text-orange-700 font-black';
+                    }
+                    parsedSplits.push(Math.round(sec * 10) / 10);
+                } else {
+                    diffEl.textContent = `目安 ${formatTimeMMSS(seg.targetSplit)}`;
+                    diffEl.className = 'text-slate-400';
+                }
+            }
+
+            const warningMsg = document.getElementById('lap-warning-msg');
+            if (hasOrderError) {
+                warningMsg.classList.remove('hidden');
+            } else {
+                warningMsg.classList.add('hidden');
+                appState.splits = parsedSplits;
+                if (appState.targetBasis !== 'time' && appState.splits.length === segs.length) {
+                    appState.swStatus = 'finished';
+                    appState.swAccumulatedMs = appState.splits[segs.length - 1] * 1000;
+                } else if (appState.targetBasis === 'time' && appState.splits.length > 0) {
+                    appState.swStatus = 'finished';
+                    appState.swAccumulatedMs = getTimeLimitSec() * 1000;
+                }
+                if (appState.splits.length > 0) {
+                    const n = appState.splits.length;
+                    const seg = getSegmentDefinition(n - 1);
+                    const prev = n > 1 ? appState.splits[n - 2] : 0;
+                    const dur = appState.splits[n - 1] - prev;
+                    const cumDiff = appState.splits[n - 1] - seg.targetSplit;
+                    updateCalloutBanner(seg.label, dur, appState.splits[n - 1], dur - seg.targetDuration, cumDiff);
+                }
+                updateStopwatchUI();
+            }
+        }
+
+        function fillTargetSplitGuide() {
+            if (appState.targetBasis === 'time') {
+                const targetFullLaps = Math.max(1, Math.floor(appState.exactTargetLaps));
+                appState.splits = Array.from({ length: targetFullLaps }, (_, i) => getSegmentDefinition(i).targetSplit);
+                appState.swStatus = 'finished';
+                appState.swAccumulatedMs = getTimeLimitSec() * 1000;
+            } else {
+                const segs = appState.segments;
+                appState.splits = segs.map(s => s.targetSplit);
+                appState.swStatus = 'finished';
+                appState.swAccumulatedMs = appState.splits[segs.length - 1] * 1000;
+            }
+            renderManualInputsGrid();
+            showToast('設定した目標ペース通りの通過タイムを入力しました', 'success');
+        }
+
+        // =====================================================================
+        // STEP 2：心拍数自動計算 ＆ デモデータ入力
+        // =====================================================================
+        function calcHeartRate() {
+            const sec15 = parseInt(document.getElementById('hr-15sec').value, 10);
+            if (!isNaN(sec15) && sec15 > 0) {
+                document.getElementById('heart-rate').value = sec15 * 4;
+            }
+        }
+
+        function fillDemoData() {
+            stopTimerLoop();
+            document.getElementById('track-distance-select').value = '150';
+            document.getElementById('custom-track-distance-wrap').classList.add('hidden');
+            document.getElementById('custom-track-distance-wrap').classList.remove('flex');
+            appState.trackDistance = 150;
+
+            document.getElementById('student-class').value = '1年B組 14番';
+            document.getElementById('student-name').value = '鈴木 太郎';
+            document.getElementById('pair-name').value = '佐藤 健太';
+
+            document.getElementById('target-basis-select').value = 'laps';
+            document.getElementById('target-basis-value').value = '7';
+            document.getElementById('target-basis-unit').textContent = '周';
+            document.getElementById('target-pace-sec').value = '40.0';
+            appState.targetBasis = 'laps';
+            appState.targetBasisValue = 7;
+            appState.targetLaps = 7;
+            appState.exactTargetLaps = 7;
+            appState.targetPaceSec = 40.0;
+            buildTargetSegments();
+
+            // デモ用：40.0秒/周を基準にリアルな微誤差データ（合計 04:40.7 / 目標比 +0.7秒）
+            appState.splits = [39.6, 79.8, 120.2, 160.1, 200.5, 240.8, 280.7];
+            appState.swStatus = 'finished';
+            appState.swAccumulatedMs = 280.7 * 1000;
+
+            document.getElementById('hr-15sec').value = 42;
+            document.getElementById('heart-rate').value = 168;
+
+            const focusChecks = document.querySelectorAll('input[name="focus"]');
+            focusChecks.forEach(cb => {
+                cb.checked = (cb.value === '一定ペース維持' || cb.value === '呼吸のリズム' || cb.value === 'ペアの声かけ活用');
+            });
+
+            document.getElementById('runner-comment').value =
+                '1周40.0秒のリズムを体で覚えながら走れた。3周目からペアの「ナイスペース！」という声かけを聞いて、最後まで同じテンポで走り切れた！';
+            document.getElementById('pair-comment').value =
+                '全7周すべてが目標±0.5秒以内でとても安定していた！腕振りと呼吸のリズムが最後まで崩れていなかった！';
+
+            updateTrackAndTargetUI();
+            const lastDur = 280.7 - 240.8;
+            const lastCumDiff = 280.7 - 280.0;
+            updateCalloutBanner('7周', lastDur, 280.7, lastDur - 40.0, lastCumDiff);
+            showToast('✨ デモデータを入力しました！「パフォーマンスシートを作成する」で確認できます', 'success');
+        }
+
+        // =====================================================================
+        // パフォーマンスシート生成・集計・診断ロジック
+        // =====================================================================
+        function generatePerformanceSheet() {
+            const isTimeBasis = appState.targetBasis === 'time';
+            const segs = appState.segments;
+            const pace = appState.targetPaceSec;
+            const trackDist = appState.trackDistance;
+
+            if (isTimeBasis) {
+                if (appState.splits.length === 0) {
+                    showToast('少なくとも1周以上のラップ記録が必要です', 'warning');
+                    return;
+                }
+            } else {
+                const goalSummary = getGoalSummaryText();
+                if (appState.splits.length < segs.length) {
+                    showToast(`目標（${goalSummary}）分のラップ記録が揃っていません（現在 ${appState.splits.length} / ${segs.length}区間）`, 'warning');
+                    return;
+                }
+            }
+
+            const recordCount = isTimeBasis ? appState.splits.length : segs.length;
+
+            // 区間データ配列構築（時間走は完了した周回のみを使用）
+            const lapRecords = [];
+            for (let i = 0; i < recordCount; i++) {
+                const seg = getSegmentDefinition(i);
+                const split = appState.splits[i];
+                const prev = i > 0 ? appState.splits[i - 1] : 0;
+                const duration = Math.round((split - prev) * 10) / 10;
+                if (duration <= 0) {
+                    showToast(`${seg.label}のタイムが正しくありません。手入力修正で確認してください。`, 'error');
+                    return;
+                }
+                const diff = Math.round((duration - seg.targetDuration) * 10) / 10;
+                const equivLapDuration = Math.round((duration * (trackDist / seg.distance)) * 10) / 10;
+                lapRecords.push({
+                    lap: i + 1,
+                    label: seg.label,
+                    isPartial: seg.isPartial,
+                    split,
+                    duration,
+                    equivLapDuration,
+                    diff,
+                    absDiff: Math.abs(diff)
+                });
+            }
+
+            const lastLapSplit = lapRecords[lapRecords.length - 1].split;
+            const actualMeters = isTimeBasis
+                ? (recordCount * trackDist)
+                : Math.round(appState.exactTargetLaps * trackDist);
+            const targetFullLaps = Math.floor(appState.exactTargetLaps);
+            const targetTotalTime = isTimeBasis
+                ? (recordCount * pace)
+                : segs[segs.length - 1].targetSplit;
+            const totalDiff = lastLapSplit - targetTotalTime;
+            const avgLap = isTimeBasis
+                ? (lastLapSplit / recordCount)
+                : (lastLapSplit / appState.exactTargetLaps);
+            const avgLapDiff = avgLap - pace;
+
+            // ペース正確度・安定度指標（中学1・2年生向けにゆとりを持たせた基準）
+            const meanAbsError = lapRecords.reduce((acc, r) => acc + r.absDiff, 0) / recordCount;
+            const withinZoneCount = lapRecords.filter(r => r.absDiff <= 1.5).length;
+            const equivDurations = lapRecords.map(r => r.equivLapDuration);
+            const lapRange = Math.max(...equivDurations) - Math.min(...equivDurations);
+
+            // 100点満点スコア算出
+            const rawScore = 100 - (meanAbsError * 9) - (Math.max(0, lapRange - 1.5) * 2);
+            const accuracyScore = Math.max(45, Math.min(100, Math.round(rawScore)));
+
+            // ヘッダーメタ情報反映
+            const cls = document.getElementById('student-class').value.trim() || 'クラス未入力';
+            const runner = document.getElementById('student-name').value.trim() || '走者未入力';
+            const pair = document.getElementById('pair-name').value.trim() || 'ペア未入力';
+            document.getElementById('sheet-track-badge').textContent = isTimeBasis
+                ? `1周${trackDist}m｜${appState.targetBasisValue}分間走 完了${recordCount}周（${actualMeters.toLocaleString()}m）`
+                : `1周${trackDist}m｜目標 ${getGoalSummaryText()}（${actualMeters.toLocaleString()}m）`;
+            document.getElementById('sheet-student-meta').textContent =
+                `${cls}｜走者：${runner}（ペア：${pair}）`;
+
+            // 記録日時（名前バッジのすぐ隣に配置して1行に統合）
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const dateBadgeEl = document.getElementById('sheet-record-date');
+            if (dateBadgeEl) {
+                dateBadgeEl.innerHTML = `<i data-lucide="camera" class="w-3 h-3 text-teal-600"></i><span>${dateStr}</span>`;
+            }
+
+            // カード1：合計タイム / 時間走完了周回
+            const card1TitleEl = document.getElementById('res-card1-title');
+            const totalDiffBadge = document.getElementById('res-total-diff-badge');
+            if (isTimeBasis) {
+                const lapDiff = recordCount - targetFullLaps;
+                card1TitleEl.textContent = `① ${appState.targetBasisValue}分間 完了周回・通過タイム`;
+                document.getElementById('res-total-time').textContent = `${recordCount}周（${formatTimeMMSS(lastLapSplit)}）`;
+                totalDiffBadge.textContent = lapDiff === 0 ? '目標通り' : (lapDiff > 0 ? `目標+${lapDiff}周` : `目標${lapDiff}周`);
+                totalDiffBadge.className = lapDiff >= 0
+                    ? 'text-[10px] font-black px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-100 text-amber-900';
+                document.getElementById('res-target-time-sub').textContent =
+                    `完了距離：${actualMeters.toLocaleString()}m（目標 ${targetFullLaps}周）`;
+            } else {
+                card1TitleEl.textContent = '① 合計フィニッシュタイム';
+                document.getElementById('res-total-time').textContent = formatTimeMMSS(lastLapSplit);
+                totalDiffBadge.textContent = formatSignedSec(totalDiff);
+                totalDiffBadge.className = Math.abs(totalDiff) <= recordCount * 1.2
+                    ? 'text-[10px] font-black px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-100 text-amber-900';
+                document.getElementById('res-target-time-sub').textContent =
+                    `目標タイム：${formatTimeMMSS(targetTotalTime)}（${actualMeters.toLocaleString()}m）`;
+            }
+
+            // カード2：ペース正確度スコア
+            document.getElementById('res-accuracy-score').innerHTML =
+                `${accuracyScore}<span class="text-xs font-extrabold ml-0.5">点</span>`;
+            document.getElementById('res-avg-abs-err').textContent = `平均誤差 ±${meanAbsError.toFixed(1)}秒`;
+            document.getElementById('res-within-zone-sub').textContent =
+                `目標±1.5秒以内：${withinZoneCount} / ${recordCount}周達成！`;
+
+            // カード3：平均ラップ
+            document.getElementById('res-avg-lap').innerHTML =
+                `${avgLap.toFixed(1)}<span class="text-xs font-bold text-slate-600 ml-0.5">秒</span>`;
+            document.getElementById('res-avg-lap-diff').textContent = `目標比 ${formatSignedSec(avgLapDiff)}`;
+            document.getElementById('res-target-lap-sub').textContent = `設定目標ペース：${pace.toFixed(1)}秒/周`;
+
+            // カード4：運動強度（心拍数）・変動幅・意識したこと
+            const hrVal = parseInt(document.getElementById('heart-rate').value, 10);
+            document.getElementById('res-hr-val').innerHTML = (!isNaN(hrVal) && hrVal > 0)
+                ? `${hrVal}<span class="text-[10px] font-bold text-slate-500 ml-0.5">bpm</span>`
+                : `--<span class="text-[10px] font-bold text-slate-500 ml-0.5">bpm</span>`;
+            document.getElementById('res-lap-range').textContent = `変動幅 ${lapRange.toFixed(1)}秒`;
+
+            const checkedFocus = Array.from(document.querySelectorAll('input[name="focus"]:checked')).map(el => el.value);
+            document.getElementById('res-focus-chips').textContent = checkedFocus.length > 0
+                ? `意識：${checkedFocus.join('・')}`
+                : '意識：未選択';
+
+            // 周回テーブル描画
+            document.getElementById('table-summary-tag').textContent = isTimeBasis
+                ? `${appState.targetBasisValue}分間・全${recordCount}周`
+                : getGoalSummaryText();
+            const tbody = document.getElementById('sheet-lap-table-body');
+            tbody.innerHTML = lapRecords.map(r => {
+                let badgeStyle = 'bg-emerald-100 text-emerald-800';
+                if (r.absDiff > 2.2) {
+                    badgeStyle = r.diff < 0 ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
+                } else if (r.absDiff > 1.2) {
+                    badgeStyle = 'bg-amber-100 text-amber-900';
+                }
+                const rowLabel = r.isPartial ? `${r.label}` : `${r.label}目`;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-0.5 px-2 text-slate-700">${rowLabel}</td>
+                        <td class="py-0.5 px-2 font-mono text-slate-600">${formatTimeMMSS(r.split)}</td>
+                        <td class="py-0.5 px-2 font-mono text-slate-900">${r.duration.toFixed(1)}秒</td>
+                        <td class="py-0.5 px-2 text-right">
+                            <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-black ${badgeStyle}">${formatSignedSec(r.diff)}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // コメント反映
+            const runnerComment = document.getElementById('runner-comment').value.trim();
+            const pairComment = document.getElementById('pair-comment').value.trim();
+            document.getElementById('sheet-runner-comment').textContent = runnerComment || '（コメント未入力）';
+            document.getElementById('sheet-pair-comment').textContent = pairComment || '（コメント未入力）';
+
+            // ペース走自動診断＆コーチング生成
+            runPaceDiagnosis(lapRecords, pace, meanAbsError, lapRange);
+
+            // パフォーマンスシートを表示（高さ強制固定は解除し、1画面にコンパクトに収める）
+            const inputView = document.getElementById('input-view');
+            const outputView = document.getElementById('output-view');
+
+            inputView.classList.add('hidden');
+            outputView.classList.remove('hidden');
+            outputView.style.height = '';
+
+            appState.lastAnalysisData = { lapRecords, targetPace: pace };
+            requestAnimationFrame(() => {
+                drawPaceChart(appState.lastAnalysisData);
+            });
+            lucide.createIcons();
+        }
+
+        function backToInput() {
+            const outputView = document.getElementById('output-view');
+            outputView.style.height = '';
+            outputView.classList.add('hidden');
+            document.getElementById('input-view').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function runPaceDiagnosis(lapRecords, targetPace, meanAbsError, lapRange) {
+            const n = lapRecords.length;
+            const half = Math.max(1, Math.floor(n / 2));
+            const firstHalfAvg = lapRecords.slice(0, half).reduce((a, b) => a + b.equivLapDuration, 0) / half;
+            const secondHalfAvg = lapRecords.slice(-half).reduce((a, b) => a + b.equivLapDuration, 0) / half;
+            const firstDiff = firstHalfAvg - targetPace;
+            const secondDiff = secondHalfAvg - targetPace;
+
+            const titleEl = document.getElementById('diag-type-title');
+            const badgeEl = document.getElementById('diag-badge');
+            const bodyEl = document.getElementById('diag-body-text');
+            const adviceEl = document.getElementById('diag-next-advice');
+
+            if (meanAbsError <= 1.2 && lapRange <= 3.0) {
+                titleEl.textContent = '🏆 イーブンペース達人型';
+                badgeEl.textContent = '精度ランク S';
+                badgeEl.className = 'text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-400 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = 'スタートからフィニッシュまで設定ペースにピタリと寄り添う理想的なペース配分です！自分の体内時計と呼吸のリズムがよく合っています。';
+                adviceEl.textContent = '次の授業では、目標ペースを1周あたり1.0〜1.5秒速く設定して、同じ安定感で走り切るチャレンジをしてみよう！';
+            } else if (firstDiff > 1.2 && secondDiff < -0.5 && meanAbsError <= 2.5) {
+                titleEl.textContent = '🔥 慎重スタート・後半ビルドアップ型';
+                badgeEl.textContent = '精度ランク A';
+                badgeEl.className = 'text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = '序盤は慎重にゆっくり入り、中盤から終盤にかけてしっかりペースを上げて目標に近づけることができました！';
+                adviceEl.textContent = '1周目から目標ペースの感覚を掴めるようになると、後半に無理なスパートをかけずにさらに高い安定スコアが狙えます！';
+            } else if (meanAbsError <= 2.2) {
+                titleEl.textContent = '✨ 安定リズムキープ型';
+                badgeEl.textContent = '精度ランク A';
+                badgeEl.className = 'text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = '大きな崩れがなく、目標ペースの前後で安定したリズムを刻めています。ペアとの連携もスムーズにできています。';
+                adviceEl.textContent = '腕振りのテンポと歩幅（ストライド）を一定に保つ意識を持つと、平均誤差±1.2秒以内の「ランクS」に到達できます！';
+            } else if (firstDiff < -1.5 && secondDiff > 1.5 && meanAbsError <= 3.5) {
+                titleEl.textContent = '🚀 前半オーバー・後半失速型';
+                badgeEl.textContent = '精度ランク B';
+                badgeEl.className = 'text-[10px] font-black bg-sky-100 text-sky-900 border border-sky-300 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = 'スタート直後に気持ちが高ぶって目標より速く入りすぎたため、後半に疲れが出てラップが落ちてしまいました。';
+                adviceEl.textContent = '最初の1〜2周は「少し余裕があるかな？」と感じるくらいに抑え、ペアの声かけを聞きながらイーブンペースを作ろう！';
+            } else if (meanAbsError <= 3.5) {
+                titleEl.textContent = '📈 ペース調整チャレンジ型';
+                badgeEl.textContent = '精度ランク B';
+                badgeEl.className = 'text-[10px] font-black bg-sky-100 text-sky-900 border border-sky-300 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = '周回ごとのラップに少し波が見られましたが、最後までしっかり走り切りました！スピード感覚を掴み始めている段階です。';
+                adviceEl.textContent = '1周通過ごとにペアから「何秒速い・遅い」を教えてもらい、次の1周ですぐに微調整する練習を繰り返してみよう！';
+            } else {
+                titleEl.textContent = '🌱 ペース感覚トレーニング型';
+                badgeEl.textContent = '精度ランク C';
+                badgeEl.className = 'text-[10px] font-black bg-slate-100 text-slate-800 border border-slate-300 px-2 py-0.2 rounded-full';
+                bodyEl.textContent = 'まずは完走お疲れさまでした！速い周とゆっくりな周の差が大きめだったので、一定のテンポで走る感覚を身につけていきましょう。';
+                adviceEl.textContent = 'ペアのカウントダウンや声かけを頼りに、まずは最初の2周を設定タイム通りに通過することを目標にしてみよう！';
+            }
+        }
+
+        // =====================================================================
+        // Canvas グラフ描画（目標ペース基準破線 ＋ ±1.5秒グリーンゾーン）
+        // =====================================================================
+        function drawPaceChart(data) {
+            if (!data) return;
+            const canvas = document.getElementById('pace-chart');
+            const container = document.getElementById('chart-container');
+            if (!canvas || !container) return;
+
+            const rect = container.getBoundingClientRect();
+            const width = Math.max(260, rect.width);
+            const height = Math.max(150, rect.height);
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+
+            const { lapRecords, targetPace } = data;
+            const padLeft = 42;
+            const padRight = 22;
+            const padTop = 18;
+            const padBottom = 22;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            const maxDev = Math.max(
+                2.5,
+                ...lapRecords.map(r => Math.abs(r.equivLapDuration - targetPace) + 0.8)
+            );
+            const yMin = targetPace - maxDev;
+            const yMax = targetPace + maxDev;
+
+            const getX = (idx) => {
+                if (lapRecords.length === 1) return padLeft + plotW / 2;
+                return padLeft + (idx / (lapRecords.length - 1)) * plotW;
+            };
+            const getY = (sec) => {
+                const ratio = (sec - yMin) / (yMax - yMin);
+                return padTop + plotH - ratio * plotH;
+            };
+
+            // 1. ±1.5秒グリーンゾーン帯の描画
+            const zoneTopY = getY(targetPace + 1.5);
+            const zoneBotY = getY(targetPace - 1.5);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+            ctx.fillRect(padLeft, zoneTopY, plotW, zoneBotY - zoneTopY);
+
+            // 2. 横グリッド線
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            const gridValues = [
+                { val: targetPace + Math.round(maxDev * 0.7 * 10) / 10, label: null, color: '#e2e8f0' },
+                { val: targetPace, label: `${targetPace.toFixed(1)}s`, color: '#0d9488' },
+                { val: targetPace - Math.round(maxDev * 0.7 * 10) / 10, label: null, color: '#e2e8f0' }
+            ];
+
+            gridValues.forEach(g => {
+                const y = getY(g.val);
+                ctx.beginPath();
+                if (g.val === targetPace) {
+                    ctx.setLineDash([5, 4]);
+                    ctx.strokeStyle = '#0d9488';
+                    ctx.lineWidth = 2;
+                } else {
+                    ctx.setLineDash([]);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                }
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(padLeft + plotW, y);
+                ctx.stroke();
+
+                ctx.fillStyle = g.val === targetPace ? '#0f766e' : '#64748b';
+                ctx.fillText(`${g.val.toFixed(1)}s`, padLeft - 6, y);
+            });
+            ctx.setLineDash([]);
+
+            // 3. X軸ラベル
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            lapRecords.forEach((r, idx) => {
+                const x = getX(idx);
+                ctx.fillStyle = '#475569';
+                ctx.fillText(r.label, x, padTop + plotH + 6);
+            });
+
+            // 4. 実測ラップ折れ線
+            ctx.beginPath();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            lapRecords.forEach((r, idx) => {
+                const x = getX(idx);
+                const y = getY(r.equivLapDuration);
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // 5. 各周のデータポイントと数値ラベル
+            lapRecords.forEach((r, idx) => {
+                const x = getX(idx);
+                const y = getY(r.equivLapDuration);
+
+                ctx.beginPath();
+                ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = r.absDiff <= 1.5 ? '#10b981' : '#f59e0b';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(`${r.duration.toFixed(1)}`, x, y - 6);
+            });
+        }
+
+        // =====================================================================
+        // 初期化 ＆ リサイズ対応
+        // =====================================================================
+        window.addEventListener('resize', () => {
+            const outputView = document.getElementById('output-view');
+            if (!outputView.classList.contains('hidden') && appState.lastAnalysisData) {
+                outputView.style.height = '';
+                drawPaceChart(appState.lastAnalysisData);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateTrackAndTargetUI();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
